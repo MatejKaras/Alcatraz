@@ -1,0 +1,3346 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALCATRAZ ESCAPE: Prison Break (3 vs. 4)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700;800&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0F141B;
+      --bg-panel: #161E29;
+      --bg-card: #1D2736;
+      --border-steel: #2E3D52;
+      --orange: #FF6B00;
+      --orange-glow: rgba(255, 107, 0, 0.35);
+      --red: #E63946;
+      --red-glow: rgba(230, 57, 70, 0.45);
+      --cyan: #00D4FF;
+      --cyan-glow: rgba(0, 212, 255, 0.35);
+      --gold: #FFD166;
+      --gold-glow: rgba(255, 209, 102, 0.35);
+      --purple: #9D4EDD;
+      --green: #2ECC71;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --font-head: 'Oswald', 'Chakra Petch', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      line-height: 1.45;
+      padding-bottom: 80px;
+    }
+
+    /* Animated Prison Searchlight & Steel Grid Background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .searchlight {
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      width: 160vw;
+      height: 160vh;
+      transform-origin: top center;
+      pointer-events: none;
+      z-index: 0;
+      background: conic-gradient(
+        from 165deg at 50% 0%,
+        transparent 0deg,
+        rgba(0, 212, 255, 0.08) 12deg,
+        rgba(255, 255, 255, 0.09) 15deg,
+        rgba(0, 212, 255, 0.08) 18deg,
+        transparent 30deg
+      );
+      animation: sweepLight 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes sweepLight {
+      0% { transform: translateX(-50%) rotate(-38deg); }
+      100% { transform: translateX(-50%) rotate(38deg); }
+    }
+
+    /* Pulsing Red Beacon when HEAT >= 2 or LOCKDOWN */
+    .alarm-beacon {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      background: radial-gradient(circle at 50% 0%, rgba(230, 57, 70, 0.32), transparent 68%);
+    }
+
+    body.heat-warning .alarm-beacon {
+      opacity: 1;
+      animation: pulseAlarm 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseAlarm {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.95; }
+    }
+
+    .app-wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 1760px;
+      margin: 0 auto;
+      padding: 12px 16px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(22, 30, 41, 0.92);
+      border: 2px solid var(--border-steel);
+      border-bottom: 3px solid var(--orange);
+      border-radius: 12px;
+      padding: 10px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+      filter: drop-shadow(0 0 8px var(--orange-glow));
+    }
+
+    .brand h1 {
+      font-family: var(--font-head);
+      font-size: clamp(1.3rem, 2.3vw, 2rem);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--orange);
+      line-height: 1.1;
+    }
+
+    .brand span {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      color: var(--cyan);
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--font-body);
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    .btn-top {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-steel);
+      padding: 8px 13px;
+      font-size: 0.88rem;
+    }
+
+    .btn-top.accent {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-top.danger {
+      border-color: var(--red);
+      color: #ff8a93;
+    }
+
+    /* Phase Views */
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= LOBBY ================= */
+    .lobby-container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .lobby-hero {
+      text-align: center;
+      padding: 20px 16px 10px;
+    }
+
+    .lobby-hero h2 {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      color: var(--text-main);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .lobby-hero p {
+      color: var(--text-muted);
+      font-size: clamp(1rem, 1.4vw, 1.15rem);
+      max-width: 760px;
+      margin: 6px auto 0;
+    }
+
+    .fairness-banner {
+      background: linear-gradient(90deg, rgba(255, 209, 102, 0.14), rgba(255, 107, 0, 0.14));
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin: 16px 0;
+      text-align: center;
+      font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      margin-top: 16px;
+    }
+
+    .gang-setup-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-steel);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .gang-setup-card.gang-a {
+      border-top: 5px solid var(--orange);
+    }
+
+    .gang-setup-card.gang-b {
+      border-top: 5px solid var(--cyan);
+    }
+
+    .gang-setup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .gang-setup-header label {
+      font-family: var(--font-head);
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .gang-name-input {
+      width: 100%;
+      background: var(--bg-dark);
+      border: 2px solid var(--border-steel);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .gang-name-input:focus {
+      outline: none;
+      border-color: var(--orange);
+    }
+
+    .player-count-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: var(--bg-card);
+      border-radius: 8px;
+    }
+
+    .count-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-small {
+      background: var(--border-steel);
+      color: var(--text-main);
+      padding: 5px 12px;
+      font-size: 1rem;
+    }
+
+    .player-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      background: rgba(15, 20, 27, 0.65);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-steel);
+    }
+
+    .player-row input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-steel);
+      color: var(--text-main);
+      font-size: 1rem;
+      padding: 4px 6px;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    .player-row input:focus {
+      outline: none;
+      border-bottom-color: var(--cyan);
+    }
+
+    .role-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .speech-details {
+      margin-top: 20px;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-steel);
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+
+    .speech-details summary {
+      font-family: var(--font-head);
+      font-size: 1.25rem;
+      color: var(--cyan);
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+
+    .speech-content {
+      margin-top: 12px;
+      font-size: 1.02rem;
+      color: var(--text-main);
+      line-height: 1.6;
+      border-top: 1px solid var(--border-steel);
+      padding-top: 12px;
+    }
+
+    .speech-content blockquote {
+      border-left: 4px solid var(--orange);
+      padding-left: 14px;
+      margin: 10px 0;
+      color: #E2E8F0;
+      font-style: italic;
+    }
+
+    .start-btn-wrap {
+      text-align: center;
+      margin-top: 26px;
+    }
+
+    .btn-launch {
+      font-family: var(--font-head);
+      font-size: clamp(1.35rem, 2.4vw, 2rem);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 16px 40px;
+      background: linear-gradient(135deg, var(--orange), #D94E00);
+      color: #fff;
+      border-radius: 12px;
+      box-shadow: 0 0 28px var(--orange-glow);
+    }
+
+    /* ================= MAIN GAME BOARD ================= */
+    .game-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1320px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+      .center-column {
+        order: -1;
+      }
+    }
+
+    /* Gang Status Panels */
+    .gang-panel {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-steel);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .gang-panel.active-turn.panel-a {
+      border-color: var(--orange);
+      box-shadow: 0 0 24px var(--orange-glow);
+    }
+
+    .gang-panel.active-turn.panel-b {
+      border-color: var(--cyan);
+      box-shadow: 0 0 24px var(--cyan-glow);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .gang-title {
+      font-family: var(--font-head);
+      font-size: clamp(1.3rem, 1.8vw, 1.65rem);
+      letter-spacing: 1px;
+    }
+
+    .panel-a .gang-title { color: var(--orange); }
+    .panel-b .gang-title { color: var(--cyan); }
+
+    .turn-badge {
+      background: var(--orange);
+      color: #0F141B;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.6px;
+      animation: bounceBadge 1.4s infinite;
+    }
+
+    .panel-b .turn-badge {
+      background: var(--cyan);
+    }
+
+    @keyframes bounceBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .zone-box {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-steel);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .zone-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .mini-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-mini {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-steel);
+      padding: 3px 7px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-mini:hover {
+      color: var(--text-main);
+      border-color: var(--cyan);
+    }
+
+    /* Captain Box */
+    .captain-box {
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid rgba(0, 212, 255, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .captain-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .captain-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* HEAT Meter */
+    .heat-section {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-steel);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .heat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ff99a1;
+    }
+
+    .heat-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .heat-seg {
+      height: 16px;
+      border-radius: 5px;
+      background: #232C3B;
+      border: 1px solid #3A475C;
+      transition: all 0.25s ease;
+    }
+
+    .heat-seg.lit {
+      background: linear-gradient(90deg, #ff4d5a, var(--red));
+      border-color: #ff9aa2;
+      box-shadow: 0 0 12px var(--red-glow);
+    }
+
+    .sabotage-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid var(--border-steel);
+    }
+
+    .section-subhead {
+      font-family: var(--font-head);
+      font-size: 0.92rem;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin: 10px 0 6px;
+    }
+
+    /* Secret Roles */
+    .roles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .role-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-steel);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .role-btn.used {
+      opacity: 0.45;
+      text-decoration: line-through;
+      background: #131922;
+    }
+
+    .role-btn-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* Inventory */
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .inv-item {
+      background: linear-gradient(145deg, #212C3D, #17202D);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .inv-item small {
+      color: var(--text-muted);
+      font-size: 0.69rem;
+      font-weight: 600;
+    }
+
+    .inv-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      padding: 8px;
+      border: 1px dashed var(--border-steel);
+      border-radius: 8px;
+    }
+
+    /* ================= CENTER: MAP & ACTIONS ================= */
+    .center-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .map-container {
+      background: rgba(22, 30, 41, 0.94);
+      border: 2px solid var(--border-steel);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .map-title-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .map-title-bar h2 {
+      font-family: var(--font-head);
+      font-size: clamp(1.2rem, 1.8vw, 1.55rem);
+      letter-spacing: 1px;
+      color: var(--text-main);
+    }
+
+    .map-legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .leg-loot { color: var(--gold); }
+    .leg-chaos { color: var(--cyan); }
+    .leg-boss { color: var(--red); }
+
+    .snake-row {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .arrow-h {
+      text-align: center;
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      font-weight: 800;
+      user-select: none;
+    }
+
+    .connector-row {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr;
+      height: 24px;
+      align-items: center;
+    }
+
+    .arrow-v {
+      text-align: center;
+      font-size: 1.2rem;
+      color: var(--orange);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .map-cell {
+      position: relative;
+      min-height: 92px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-steel);
+      border-radius: 10px;
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .map-cell.type-loot {
+      border-color: var(--gold);
+      background: linear-gradient(155deg, rgba(255, 209, 102, 0.14), var(--bg-card));
+      box-shadow: inset 0 0 12px rgba(255, 209, 102, 0.12);
+    }
+
+    .map-cell.type-chaos {
+      border-color: var(--cyan);
+      background: linear-gradient(155deg, rgba(157, 78, 221, 0.25), rgba(0, 212, 255, 0.12));
+      box-shadow: inset 0 0 12px rgba(0, 212, 255, 0.16);
+    }
+
+    .map-cell.type-boss {
+      border-color: var(--red);
+      background: linear-gradient(155deg, rgba(230, 57, 70, 0.28), #170C10);
+      box-shadow: inset 0 0 14px rgba(230, 57, 70, 0.25);
+    }
+
+    .map-cell.type-final {
+      border: 2px solid var(--gold);
+      background: linear-gradient(145deg, rgba(230, 57, 70, 0.35), rgba(255, 209, 102, 0.2));
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.28);
+    }
+
+    .cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-head);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .cell-badge {
+      font-size: 0.95rem;
+    }
+
+    .cell-name {
+      font-family: var(--font-head);
+      font-size: clamp(0.76rem, 1.05vw, 0.98rem);
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--text-main);
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .cell-tokens {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-height: 28px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .token {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0F141B;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      animation: tokenPop 0.3s ease;
+    }
+
+    .token-a {
+      background: var(--orange);
+      border: 2px solid #fff;
+    }
+
+    .token-b {
+      background: var(--cyan);
+      border: 2px solid #fff;
+    }
+
+    @keyframes tokenPop {
+      0% { transform: scale(0.5); }
+      75% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    /* Action Bar */
+    .action-dock {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-steel);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .action-dock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .action-dock-header h3 {
+      font-family: var(--font-head);
+      font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+      letter-spacing: 1px;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .action-btn {
+      padding: 14px 12px;
+      border-radius: 10px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 2px solid transparent;
+      color: #fff;
+    }
+
+    .action-btn .act-title {
+      font-family: var(--font-head);
+      font-size: 1.15rem;
+      letter-spacing: 0.6px;
+    }
+
+    .action-btn .act-meta {
+      font-size: 0.8rem;
+      opacity: 0.92;
+      font-weight: 600;
+    }
+
+    .act-safe {
+      background: linear-gradient(135deg, #1E3A5F, #162B47);
+      border-color: var(--cyan);
+    }
+
+    .act-risky {
+      background: linear-gradient(135deg, #6B2D0C, #471C06);
+      border-color: var(--orange);
+    }
+
+    .act-loot {
+      background: linear-gradient(135deg, #524011, #382A08);
+      border-color: var(--gold);
+    }
+
+    .act-loot.highlight-loot {
+      box-shadow: 0 0 18px var(--gold-glow);
+      animation: pulseGold 1.6s infinite;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 10px var(--gold-glow); }
+      50% { box-shadow: 0 0 24px rgba(255, 209, 102, 0.75); }
+    }
+
+    .act-sabotage {
+      background: linear-gradient(135deg, #5A1420, #3B0C14);
+      border-color: var(--red);
+    }
+
+    .act-boss {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #8B0015, #47000B);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 24px var(--red-glow);
+      text-align: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .act-boss .act-title {
+      font-size: clamp(1.3rem, 2vw, 1.75rem);
+      color: var(--gold);
+    }
+
+    /* Event Log Ticker */
+    .log-bar {
+      background: rgba(15, 20, 27, 0.9);
+      border: 1px solid var(--border-steel);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .log-latest {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 14, 0.86);
+      backdrop-filter: blur(5px);
+      z-index: 100;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 14px 60px;
+      overflow-y: auto;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 2px solid var(--orange);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 920px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      position: relative;
+      margin: auto 0;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-steel);
+      padding-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-head);
+      font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+      letter-spacing: 1px;
+      color: var(--orange);
+      text-transform: uppercase;
+    }
+
+    .btn-close {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-steel);
+      padding: 6px 12px;
+      font-size: 1rem;
+    }
+
+    /* Task Picker Grid */
+    .picker-top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .btn-random-pick {
+      background: linear-gradient(135deg, var(--cyan), #0095B6);
+      color: #0F141B;
+      font-family: var(--font-head);
+      font-size: 1.2rem;
+      letter-spacing: 0.8px;
+      padding: 12px 22px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .cat-block {
+      margin-bottom: 14px;
+    }
+
+    .cat-block h4 {
+      font-family: var(--font-head);
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.8px;
+      font-size: 1.05rem;
+    }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+      gap: 7px;
+    }
+
+    .num-btn {
+      background: var(--bg-card);
+      border: 2px solid var(--border-steel);
+      color: var(--text-main);
+      padding: 10px 4px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 8px;
+    }
+
+    .num-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: #243347;
+    }
+
+    .num-btn.used {
+      background: #11161F;
+      color: #4B5563;
+      border-color: #1F2937;
+      text-decoration: line-through;
+    }
+
+    .num-btn.final-code {
+      border-color: var(--gold);
+      background: rgba(255, 209, 102, 0.16);
+      color: var(--gold);
+    }
+
+    /* Active Task Modal */
+    .task-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .task-cat-pill {
+      background: rgba(0, 212, 255, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-dark);
+      border: 2px solid var(--border-steel);
+      padding: 8px 16px;
+      border-radius: 12px;
+    }
+
+    .timer-display {
+      font-family: var(--font-head);
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      color: var(--gold);
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .timer-display.urgent {
+      color: var(--red);
+      animation: pulseText 0.6s infinite;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .task-prompt-card {
+      background: var(--bg-dark);
+      border: 2px solid var(--border-steel);
+      border-radius: 14px;
+      padding: 26px 22px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .task-prompt-text {
+      font-size: clamp(1.35rem, 2.5vw, 2.1rem);
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+    }
+
+    .taboo-word {
+      font-family: var(--font-head);
+      font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+      color: var(--gold);
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    .taboo-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .taboo-badge {
+      background: rgba(230, 57, 70, 0.2);
+      border: 2px solid var(--red);
+      color: #ff9aa2;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: clamp(1rem, 1.6vw, 1.35rem);
+      font-weight: 800;
+    }
+
+    .solution-box {
+      background: rgba(46, 204, 113, 0.12);
+      border: 2px solid var(--green);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      text-align: center;
+      font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+      color: #A7F3D0;
+      font-weight: 700;
+    }
+
+    .task-footer-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-reveal {
+      background: var(--bg-card);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      padding: 12px 18px;
+      font-size: 1rem;
+    }
+
+    .judge-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #27AE60, #1E8449);
+      color: #fff;
+      font-family: var(--font-head);
+      font-size: 1.3rem;
+      letter-spacing: 1px;
+      padding: 14px 28px;
+    }
+
+    .btn-fail {
+      background: linear-gradient(135deg, var(--red), #B91C1C);
+      color: #fff;
+      font-family: var(--font-head);
+      font-size: 1.3rem;
+      letter-spacing: 1px;
+      padding: 14px 28px;
+    }
+
+    /* Chaos Dice Modal */
+    .chaos-die-wrap {
+      text-align: center;
+      padding: 18px 10px;
+    }
+
+    .die-face {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 110px;
+      height: 110px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, var(--purple), #4C1D95);
+      border: 3px solid var(--cyan);
+      font-family: var(--font-head);
+      font-size: 3.6rem;
+      color: #fff;
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.45);
+      margin-bottom: 16px;
+    }
+
+    .die-face.rolling {
+      animation: shakeDie 0.14s infinite;
+    }
+
+    @keyframes shakeDie {
+      0% { transform: rotate(-10deg) scale(1.05); }
+      50% { transform: rotate(10deg) scale(0.95); }
+      100% { transform: rotate(-10deg) scale(1.05); }
+    }
+
+    .chaos-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+      text-align: left;
+      margin: 16px 0;
+    }
+
+    .chaos-item {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-steel);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+
+    .chaos-item.active-roll {
+      border-color: var(--gold);
+      background: rgba(255, 209, 102, 0.15);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Loot Selection Grid */
+    .loot-choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .loot-card-btn {
+      background: var(--bg-dark);
+      border: 2px solid var(--gold);
+      color: var(--text-main);
+      padding: 16px 12px;
+      border-radius: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .loot-card-btn strong {
+      font-family: var(--font-head);
+      font-size: 1.2rem;
+      color: var(--gold);
+    }
+
+    .loot-card-btn span {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Fullscreen LOCKDOWN Overlay */
+    .lockdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      background: radial-gradient(circle, rgba(160, 10, 22, 0.94), rgba(15, 5, 8, 0.98));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      animation: flashRed 0.7s infinite alternate;
+    }
+
+    @keyframes flashRed {
+      0% { box-shadow: inset 0 0 80px rgba(255, 0, 20, 0.9); }
+      100% { box-shadow: inset 0 0 180px rgba(255, 60, 0, 0.5); }
+    }
+
+    .lockdown-overlay h2 {
+      font-family: var(--font-head);
+      font-size: clamp(2.4rem, 6vw, 4.8rem);
+      color: #fff;
+      text-shadow: 0 0 24px #000;
+      letter-spacing: 3px;
+      margin-bottom: 12px;
+    }
+
+    .lockdown-overlay p {
+      font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+      color: var(--gold);
+      font-weight: 800;
+      margin-bottom: 26px;
+    }
+
+    /* Victory Screen */
+    .victory-screen {
+      max-width: 960px;
+      margin: 20px auto;
+      background: linear-gradient(160deg, #132238, #0D141F);
+      border: 3px solid var(--gold);
+      border-radius: 20px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 0 50px rgba(255, 209, 102, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .boat-anim {
+      font-size: clamp(3.5rem, 7vw, 5.5rem);
+      display: inline-block;
+      animation: boatRide 2.8s ease-in-out infinite;
+    }
+
+    @keyframes boatRide {
+      0% { transform: translateX(-28px) rotate(-3deg); }
+      50% { transform: translateX(28px) rotate(3deg); }
+      100% { transform: translateX(-28px) rotate(-3deg); }
+    }
+
+    .victory-screen h2 {
+      font-family: var(--font-head);
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      color: var(--gold);
+      letter-spacing: 3px;
+      margin: 10px 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+      text-align: left;
+    }
+
+    .stat-card {
+      background: var(--bg-dark);
+      border: 2px solid var(--border-steel);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-card h3 {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.96rem;
+    }
+
+    /* Toast Banner */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 300;
+      background: var(--bg-panel);
+      border: 2px solid var(--gold);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+  </style>
+</head>
+<body>
+  <div class="searchlight"></div>
+  <div class="alarm-beacon"></div>
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+
+  <div class="app-wrapper">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🚨</div>
+        <div>
+          <h1>ALCATRAZ ESCAPE</h1>
+          <span>PRISON BREAK EDITION • 3 vs. 4 ENGLISH STRATEGY</span>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <button id="btnSoundToggle" class="btn-top accent" onclick="toggleSound()">🔊 Zvuk: ZAP</button>
+        <button class="btn-top" onclick="openSpeechModal()">📜 Úvodní řeč pro studenty</button>
+        <button class="btn-top" onclick="goToLobby()">🔄 Nová hra / Lobby</button>
+        <button class="btn-top danger" onclick="confirmResetGame()">🗑️ Resetovat hru</button>
+      </div>
+    </header>
+
+    <!-- PHASE 1: LOBBY -->
+    <section id="lobbyView" class="lobby-container">
+      <div class="lobby-hero">
+        <h2>⛓️ PŘÍPRAVA ÚTĚKU Z ALCATRAZU ⛓️</h2>
+        <p>Nastavte dva konkurenční gangy, zadejte jména hráčů (automaticky získají tajné role) a spusťte závod k motorovému člunu na poli 20!</p>
+      </div>
+
+      <div id="fairnessBanner" class="fairness-banner"></div>
+
+      <div class="lobby-grid">
+        <!-- GANG A SETUP -->
+        <div class="gang-setup-card gang-a">
+          <div class="gang-setup-header">
+            <label for="inputGangA">GANG A (ORANŽOVÁ)</label>
+          </div>
+          <input id="inputGangA" class="gang-name-input" type="text" value="🐀 The Rats" oninput="updateLobbyNames()" />
+          <div class="player-count-bar">
+            <span>Počet hráčů: <strong id="countLabelA">3</strong></span>
+            <div class="count-btns">
+              <button class="btn-small" onclick="changePlayerCount(0, -1)">−</button>
+              <button class="btn-small" onclick="changePlayerCount(0, 1)">+</button>
+            </div>
+          </div>
+          <div id="playersListA"></div>
+        </div>
+
+        <!-- GANG B SETUP -->
+        <div class="gang-setup-card gang-b">
+          <div class="gang-setup-header">
+            <label for="inputGangB">GANG B (AZUROVÁ)</label>
+          </div>
+          <input id="inputGangB" class="gang-name-input" type="text" value="🐺 Iron Wolves" oninput="updateLobbyNames()" />
+          <div class="player-count-bar">
+            <span>Počet hráčů: <strong id="countLabelB">4</strong></span>
+            <div class="count-btns">
+              <button class="btn-small" onclick="changePlayerCount(1, -1)">−</button>
+              <button class="btn-small" onclick="changePlayerCount(1, 1)">+</button>
+            </div>
+          </div>
+          <div id="playersListB"></div>
+        </div>
+      </div>
+
+      <details class="speech-details">
+        <summary>📜 Sbalitelná úvodní řeč pro učitele (jak stylově uvést hru)</summary>
+        <div class="speech-content">
+          <blockquote>
+            „Vítejte v nejstřeženější věznici světa – v Alcatrazu. Dnes v noci vypadla elektřina v sektoru C a na pobřeží u pole 20 čeká jediný nastartovaný motorový člun. Vejde se do něj jen jeden gang!“
+          </blockquote>
+          <p><strong>Pravidla v kostce pro studenty:</strong></p>
+          <ul style="margin-left: 20px; margin-top: 6px;">
+            <li>Každý tah vede jeden <strong>Kapitán tahu</strong>, ale celý gang mu může radit.</li>
+            <li>Vybíráte si akci: <strong>Safe Walk (+1)</strong>, <strong>Risky Tunnel (+2, riziko +1 HEAT)</strong>, <strong>Scavenge (pašovaný předmět)</strong> nebo <strong>Snitch / Sabotage</strong> (max 3× za hru!).</li>
+            <li>Pozor na <strong>HEAT (0/3)</strong>! Jakmile dosáhnete 3/3, spustí se <strong>LOCKDOWN</strong> – stráže vás chytnou a padáte o <strong>-3 pole zpět</strong>!</li>
+            <li>Na polích <strong>7, 15 a 20 (☠️ BOSS)</strong> se musíte zastavit a prolomit bezpečnostní kód. Na <strong>⚡ CHAOS</strong> polích rozhoduje kostka!</li>
+            <li>Každý hráč má <strong>tajnou roli (1× za hru)</strong> – využijte ji ve správnou chvíli!</li>
+          </ul>
+        </div>
+      </details>
+
+      <div class="start-btn-wrap">
+        <button class="btn-launch" onclick="startGame()">🚨 ZAHÁJIT ÚTĚK Z ALCATRAZU</button>
+      </div>
+    </section>
+
+    <!-- PHASE 2 & 3: MAIN GAME -->
+    <section id="gameView" class="hidden">
+      <div class="game-layout">
+        <!-- GANG A PANEL -->
+        <aside id="panelGang0" class="gang-panel panel-a"></aside>
+
+        <!-- CENTER: MAP + ACTIONS -->
+        <main class="center-column">
+          <div class="map-container">
+            <div class="map-title-bar">
+              <h2>🗺️ PLÁN VĚZNICE ALCATRAZ (ZÓNY 1–20)</h2>
+              <div class="map-legend">
+                <span class="leg-loot">★ LOOT (4, 8, 13, 18)</span>
+                <span class="leg-chaos">⚡ CHAOS (6, 10, 17)</span>
+                <span class="leg-boss">☠️ BOSS (7, 15, 20)</span>
+              </div>
+            </div>
+            <div id="prisonMap"></div>
+          </div>
+
+          <div id="actionDock" class="action-dock"></div>
+
+          <div class="log-bar">
+            <div>📡 <strong>HLÁŠENÍ Z VĚZNICE:</strong> <span id="latestLog" class="log-latest">Útěk začal!</span></div>
+            <div id="usedTasksCount">Vyřešené úkoly: 0 / 90</div>
+          </div>
+        </main>
+
+        <!-- GANG B PANEL -->
+        <aside id="panelGang1" class="gang-panel panel-b"></aside>
+      </div>
+    </section>
+
+    <!-- VICTORY SCREEN -->
+    <section id="victoryView" class="hidden"></section>
+  </div>
+
+  <!-- GENERIC MODAL CONTAINER -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+
+  <!-- LOCKDOWN FULLSCREEN OVERLAY -->
+  <div id="lockdownOverlay" class="lockdown-overlay hidden">
+    <h2>🚨 LOCKDOWN! 🚨</h2>
+    <p id="lockdownText">STRÁŽE VÁS CHYTILY! (-3 POLE)</p>
+    <button class="btn-launch" onclick="closeLockdownOverlay()">POKRACOVAT VE HŘE</button>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBanner" class="toast-banner hidden"></div>
+
+  <script>
+    /* =========================================================================
+       1. DATA: MAP ZONES, ITEMS, ROLES, CHAOS & ALL 90 TASKS
+       ========================================================================= */
+    const ZONES = [
+      { id: 1, name: "CELL", type: "normal", icon: "🚪" },
+      { id: 2, name: "CORRIDOR", type: "normal", icon: "" },
+      { id: 3, name: "SHOWERS", type: "normal", icon: "" },
+      { id: 4, name: "LAUNDRY", type: "loot", icon: "★" },
+      { id: 5, name: "CAFETERIA", type: "normal", icon: "" },
+      { id: 6, name: "KITCHEN", type: "chaos", icon: "⚡" },
+      { id: 7, name: "CHECKPOINT", type: "boss", icon: "☠️" },
+      { id: 8, name: "INFIRMARY", type: "loot", icon: "★" },
+      { id: 9, name: "LIBRARY", type: "normal", icon: "" },
+      { id: 10, name: "GUARD ROOM", type: "chaos", icon: "⚡" },
+      { id: 11, name: "PRISON YARD", type: "normal", icon: "" },
+      { id: 12, name: "WATCHTOWER", type: "normal", icon: "" },
+      { id: 13, name: "ARMORY", type: "loot", icon: "★" },
+      { id: 14, name: "BASEMENT", type: "normal", icon: "" },
+      { id: 15, name: "SEWERS", type: "boss", icon: "☠️" },
+      { id: 16, name: "ELECTRIC FENCE", type: "normal", icon: "" },
+      { id: 17, name: "BARBED WIRE", type: "chaos", icon: "⚡" },
+      { id: 18, name: "CLIFF", type: "loot", icon: "★" },
+      { id: 19, name: "BEACH", type: "normal", icon: "" },
+      { id: 20, name: "SPEEDBOAT", type: "final", icon: "🚤☠️" }
+    ];
+
+    const BOSS_ZONES = [7, 15, 20];
+    const CHAOS_ZONES = [6, 10, 17];
+    const LOOT_ZONES = [4, 8, 13, 18];
+
+    const ROLE_DEFS = [
+      { key: "mastermind", title: "🧠 THE MASTERMIND", short: "Nápověda (2 slovíčka)", desc: "1× za hru: nápověda od učitele – 2 anglická slovíčka" },
+      { key: "muscle", title: "💪 THE MUSCLE", short: "Blok sabotáže", desc: "1× za hru: zablokuje 1 sabotáž od soupeře" },
+      { key: "hacker", title: "💻 THE HACKER", short: "-1 HEAT", desc: "1× za hru: kdykoliv sníží HEAT svého gangu o -1" },
+      { key: "pickpocket", title: "🤏 THE PICKPOCKET", short: "Krádež itemu", desc: "1× za hru: ukradne 1 pašovaný předmět z inventáře soupeře" },
+      { key: "lookout", title: "👁️ THE LOOKOUT", short: "Pozorovatel", desc: "Podpora týmu v 5členném gangu (extra mozek na překlady)" }
+    ];
+
+    const ITEM_DEFS = {
+      master_key: { id: "master_key", icon: "🔑", name: "Master Key", desc: "Okamžitý posun o +1 pole zdarma (respektuje Boss a Chaos)" },
+      guard_uniform: { id: "guard_uniform", icon: "👮", name: "Guard Uniform", desc: "Pouze na Boss poli 7 nebo 15 (NE na 20) – posun o +1 pole bez otázky" },
+      smoke_bomb: { id: "smoke_bomb", icon: "💣", name: "Smoke Bomb", desc: "Automaticky vyruší příchozí sabotáž od soupeře" },
+      fake_alibi: { id: "fake_alibi", icon: "📄", name: "Fake Alibi", desc: "Okamžitě vynuluje HEAT vlastního gangu na 0" }
+    };
+
+    const CHAOS_EVENTS = [
+      { roll: 1, icon: "⚡", title: "Power Outage", desc: "Skok o +2 pole vpřed zdarma (zastaví na Boss poli!)." },
+      { roll: 2, icon: "🐕", title: "Guard Dog", desc: "Útěk zpět o -2 pole!" },
+      { roll: 3, icon: "💵", title: "Bribe", desc: "HEAT gangu se okamžitě vynuluje na 0." },
+      { roll: 4, icon: "📹", title: "Security Camera", desc: "Gang okamžitě dostává +1 HEAT (hlídá Lockdown!)." },
+      { roll: 5, icon: "🕳️", title: "Secret Shortcut", desc: "Pokud je gang pozadu, prohodí si pozici se soupeřem; jinak +1 pole vpřed!" },
+      { roll: 6, icon: "💣", title: "Lucky Find", desc: "Gang získává zdarma 1× Smoke Bomb do inventáře." }
+    ];
+
+    const CATEGORY_NAMES = {
+      A: "Kategorie A: Oprav gramatickou chybu (1–15)",
+      B: "Kategorie B: Bleskový brainstorm (16–30)",
+      C: "Kategorie C: Zakázaná slova / Tabu (31–45)",
+      D: "Kategorie D: Nepravidelná slovesa, protiklady a tvary (46–60)",
+      E: "Kategorie E: Těžké překlady a dvojité pasti (61–75)",
+      F: "Kategorie F: BOSS CHECKPOINTS & FINAL CODES (76–90)"
+    };
+
+    const TASKS = [
+      // KATEGORIE A (1–15) — 15 s
+      { id: 1, cat: "A", time: 15, prompt: "\"She didn't went to the cinema last night.\"", answer: "didn't go" },
+      { id: 2, cat: "A", time: 15, prompt: "\"Look! My dog eats my homework right now!\"", answer: "is eating" },
+      { id: 3, cat: "A", time: 15, prompt: "\"There was about fifty people at the party.\"", answer: "There were" },
+      { id: 4, cat: "A", time: 15, prompt: "\"He don't like waking up early on Mondays.\"", answer: "doesn't like" },
+      { id: 5, cat: "A", time: 15, prompt: "\"I am knowing all the lyrics to this song.\"", answer: "I know" },
+      { id: 6, cat: "A", time: 15, prompt: "\"This is the most bad video game I have ever played.\"", answer: "the worst" },
+      { id: 7, cat: "A", time: 15, prompt: "\"Where you were yesterday at 8 PM?\"", answer: "Where were you" },
+      { id: 8, cat: "A", time: 15, prompt: "\"My brother buyed a new PlayStation last week.\"", answer: "bought" },
+      { id: 9, cat: "A", time: 15, prompt: "\"I have never ate sushi in my whole life.\"", answer: "never eaten" },
+      { id: 10, cat: "A", time: 15, prompt: "\"My birthday is on July, in Monday.\"", answer: "in July, on Monday" },
+      { id: 11, cat: "A", time: 15, prompt: "\"While I walked to school, I found $20.\"", answer: "While I was walking" },
+      { id: 12, cat: "A", time: 15, prompt: "\"She is much more taller than her cousin.\"", answer: "much taller (bez more)" },
+      { id: 13, cat: "A", time: 15, prompt: "\"We didn't saw anything strange in the forest.\"", answer: "didn't see" },
+      { id: 14, cat: "A", time: 15, prompt: "\"How much friends do you have on Instagram?\"", answer: "How many" },
+      { id: 15, cat: "A", time: 15, prompt: "\"He can swims really fast.\"", answer: "can swim" },
+
+      // KATEGORIE B (16–30) — 15 s
+      { id: 16, cat: "B", time: 15, prompt: "Vyjmenuj 4 věci, které si nikdy nevezmeš na pláž.", answer: "(např. winter coat, skis, heater, snow boots...)" },
+      { id: 17, cat: "B", time: 15, prompt: "Vyjmenuj 5 zelených věcí (jídlo, příroda nebo předměty).", answer: "(např. cucumber, grass, frog, kiwi, emerald...)" },
+      { id: 18, cat: "B", time: 15, prompt: "Vyjmenuj 4 povolání, kde lidé nosí uniformu.", answer: "(např. police officer, firefighter, pilot, nurse, soldier...)" },
+      { id: 19, cat: "B", time: 15, prompt: "Vyjmenuj 5 věcí, které se vejdou do tvé kapsy.", answer: "(např. keys, coin, phone, tissue, lip balm...)" },
+      { id: 20, cat: "B", time: 15, prompt: "Vyjmenuj 4 zvířata, která nežijí v Evropě ve volné přírodě.", answer: "(např. kangaroo, giraffe, penguin, lion...)" },
+      { id: 21, cat: "B", time: 15, prompt: "Vyjmenuj 4 věci, které najdeš v lednici.", answer: "(např. milk, butter, cheese, eggs, ham...)" },
+      { id: 22, cat: "B", time: 15, prompt: "Vyjmenuj 4 sporty, u kterých NEPOTŘEBUJEŠ míč.", answer: "(např. swimming, boxing, skiing, cycling, running...)" },
+      { id: 23, cat: "B", time: 15, prompt: "Vyjmenuj 4 věci, které děláš každé ráno před školou.", answer: "(např. wake up, brush teeth, get dressed, have breakfast...)" },
+      { id: 24, cat: "B", time: 15, prompt: "Vyjmenuj 4 druhy hudebních nástrojů.", answer: "(např. guitar, drums, piano, violin, flute...)" },
+      { id: 25, cat: "B", time: 15, prompt: "Vyjmenuj 4 věci, které se dají nabít elektřinou.", answer: "(např. phone, laptop, smartwatch, electric car, headphones...)" },
+      { id: 26, cat: "B", time: 15, prompt: "Vyjmenuj 4 anglická slova na písmeno „S“ (ne zvířata).", answer: "(např. school, sun, spoon, shoes...)" },
+      { id: 27, cat: "B", time: 15, prompt: "Vyjmenuj 4 místnosti v domě (kromě bedroom a kitchen).", answer: "(např. bathroom, living room, garage, attic, basement...)" },
+      { id: 28, cat: "B", time: 15, prompt: "Vyjmenuj 4 druhy špatného počasí.", answer: "(např. stormy, foggy, freezing, windy, rainy, snowy...)" },
+      { id: 29, cat: "B", time: 15, prompt: "Vyjmenuj 4 věci, které jsou kulaté (round).", answer: "(např. pizza, coin, ball, sun, wheel, clock...)" },
+      { id: 30, cat: "B", time: 15, prompt: "Vyjmenuj 4 slovesa pohybu (kromě walk a run).", answer: "(např. jump, crawl, swim, climb, fly, dance...)" },
+
+      // KATEGORIE C: Tabu (31–45) — 20 s
+      { id: 31, cat: "C", time: 20, word: "PIZZA", forbidden: ["cheese", "Italy", "eat"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 32, cat: "C", time: 20, word: "SMARTPHONE", forbidden: ["phone", "call", "screen"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 33, cat: "C", time: 20, word: "DENTIST", forbidden: ["teeth", "doctor", "mouth"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 34, cat: "C", time: 20, word: "VAMPIRE", forbidden: ["blood", "bite", "Dracula"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 35, cat: "C", time: 20, word: "HOMEWORK", forbidden: ["school", "teacher", "write"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 36, cat: "C", time: 20, word: "AIRPORT", forbidden: ["plane", "fly", "travel"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 37, cat: "C", time: 20, word: "NIGHTMARE", forbidden: ["dream", "sleep", "scary"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 38, cat: "C", time: 20, word: "MIRROR", forbidden: ["glass", "face", "look"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 39, cat: "C", time: 20, word: "UMBRELLA", forbidden: ["rain", "wet", "open"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 40, cat: "C", time: 20, word: "SNOWMAN", forbidden: ["snow", "winter", "cold"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 41, cat: "C", time: 20, word: "ZOMBIE", forbidden: ["dead", "brain", "monster"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 42, cat: "C", time: 20, word: "HEADPHONES", forbidden: ["music", "ears", "listen"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 43, cat: "C", time: 20, word: "PASSPORT", forbidden: ["travel", "country", "photo"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 44, cat: "C", time: 20, word: "GHOST", forbidden: ["scary", "dead", "white"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+      { id: 45, cat: "C", time: 20, word: "MILLIONAIRE", forbidden: ["money", "rich", "dollar"], answer: "Vysvětli anglicky bez použití zakázaných slov (kontrola učitelem)." },
+
+      // KATEGORIE D (46–60) — 15 s
+      { id: 46, cat: "D", time: 15, prompt: "3 tvary slovesa „ukrást“", answer: "steal – stole – stolen" },
+      { id: 47, cat: "D", time: 15, prompt: "3 tvary slovesa „plavat“", answer: "swim – swam – swum" },
+      { id: 48, cat: "D", time: 15, prompt: "3 tvary slovesa „chytit“", answer: "catch – caught – caught" },
+      { id: 49, cat: "D", time: 15, prompt: "3 tvary slovesa „zapomenout“", answer: "forget – forgot – forgotten" },
+      { id: 50, cat: "D", time: 15, prompt: "3 tvary slovesa „létat“", answer: "fly – flew – flown" },
+      { id: 51, cat: "D", time: 15, prompt: "3 tvary slovesa „vybrat si“", answer: "choose – chose – chosen" },
+      { id: 52, cat: "D", time: 15, prompt: "3 tvary slovesa „spadnout“", answer: "fall – fell – fallen" },
+      { id: 53, cat: "D", time: 15, prompt: "3 tvary slovesa „psát“", answer: "write – wrote – written" },
+      { id: 54, cat: "D", time: 15, prompt: "Opaky všech 3 slov: CHEAP – NOISY – DANGEROUS", answer: "expensive – quiet – safe" },
+      { id: 55, cat: "D", time: 15, prompt: "Opaky všech 3 slov: POLITE – EMPTY – BORING", answer: "rude/impolite – full – exciting/interesting" },
+      { id: 56, cat: "D", time: 15, prompt: "Opaky všech 3 slov: HEAVY – EARLY – GUILTY", answer: "light – late – innocent" },
+      { id: 57, cat: "D", time: 15, prompt: "Vystupňuj (2. a 3. stupeň): GOOD a FAR", answer: "better – the best, farther/further – the farthest/furthest" },
+      { id: 58, cat: "D", time: 15, prompt: "Vystupňuj (2. a 3. stupeň): EXPENSIVE a HAPPY", answer: "more expensive – the most expensive, happier – the happiest" },
+      { id: 59, cat: "D", time: 15, prompt: "Množné číslo všech 4 slov: CHILD – MOUSE – TOOTH – PERSON", answer: "children, mice, teeth, people" },
+      { id: 60, cat: "D", time: 15, prompt: "Doplň 3 předložky: „See you ___ Friday ___ 5 PM ___ September.“", answer: "on Friday, at 5 PM, in September" },
+
+      // KATEGORIE E (61–75) — 25 s
+      { id: 61, cat: "E", time: 25, prompt: "Přelož: „Kdybych vyhrál milion dolarů, koupil bych si ostrov.“", answer: "If I won a million dollars, I would buy an island." },
+      { id: 62, cat: "E", time: 25, prompt: "Přelož: „Když jsem včera šel domů, potkal jsem slavného youtubera.“", answer: "While I was walking home yesterday, I met a famous YouTuber." },
+      { id: 63, cat: "E", time: 25, prompt: "Přelož: „Obvykle piju čaj, ale dnes piju horkou čokoládu.“", answer: "I usually drink tea, but today I am drinking hot chocolate." },
+      { id: 64, cat: "E", time: 25, prompt: "Přelož: „Proč jsi mi včera neodpověděl na zprávu?“", answer: "Why didn't you reply/answer my message yesterday?" },
+      { id: 65, cat: "E", time: 25, prompt: "Přelož: „Tohle je ta nejdivnější věc, jakou jsem kdy viděl!“", answer: "This is the weirdest/strangest thing I have ever seen!" },
+      { id: 66, cat: "E", time: 25, prompt: "Přelož: „V lednici není žádné mléko, ale je tam pár jablek.“", answer: "There isn't any milk in the fridge, but there are some/a few apples." },
+      { id: 67, cat: "E", time: 25, prompt: "Přelož: „Pokud bude zítra pršet, zůstaneme doma a budeme hrát hry.“", answer: "If it rains tomorrow, we will stay at home and play games." },
+      { id: 68, cat: "E", time: 25, prompt: "Přelož: „Kolik peněz jsi utratil minulý víkend v obchodním centru?“", answer: "How much money did you spend at the shopping centre/mall last weekend?" },
+      { id: 69, cat: "E", time: 25, prompt: "Přelož: „Nesmíš používat telefon během testu z angličtiny!“", answer: "You mustn't use your phone during the English test!" },
+      { id: 70, cat: "E", time: 25, prompt: "Přelož: „Nikdy jsem nebyl v Japonsku, ale chtěl bych tam letět.“", answer: "I have never been to Japan, but I would like to fly/go there." },
+      { id: 71, cat: "E", time: 25, prompt: "Oprav OBĚ chyby: „Why you didn't told me where is the station?“", answer: "Why didn't you tell me where the station is?" },
+      { id: 72, cat: "E", time: 25, prompt: "Oprav OBĚ chyby: „He don't knows how many money it costs.“", answer: "He doesn't know how much money it costs." },
+      { id: 73, cat: "E", time: 25, prompt: "Oprav OBĚ chyby: „We was watching a movie when the lights goes out.“", answer: "We were watching a movie when the lights went out." },
+      { id: 74, cat: "E", time: 25, prompt: "Přepiš větu: „No student in our class is funnier than Alex.“ → „Alex is...“", answer: "Alex is the funniest student in our class." },
+      { id: 75, cat: "E", time: 25, prompt: "Přelož: „Když jsem byl malý, neuměl jsem plavat, ale teď to umím.“", answer: "When I was little/young, I couldn't swim, but now I can." },
+
+      // KATEGORIE F: BOSS & FINAL SPEEDBOAT CODES (76–90) — 30 s (82: 20 s, 89–90: 40 s)
+      { id: 76, cat: "F", time: 30, prompt: "Přelož: „Když strážný otevřel celu, vězni už utíkali tajným tunelem.“", answer: "When the guard opened the cell, the prisoners were already escaping/running through the secret tunnel." },
+      { id: 77, cat: "F", time: 30, prompt: "Najdi a oprav VŠECHNY 3 chyby: „Yesterday we didn't saw nobody because the guards was sleeping.“", answer: "didn't see, anybody, were sleeping." },
+      { id: 78, cat: "F", time: 30, prompt: "Přelož: „Kdybych měl klíč od této brány, nebyl bych v tomto vězení!“", answer: "If I had the key to this gate, I wouldn't be in this prison!" },
+      { id: 79, cat: "F", time: 30, prompt: "Převeď větu „The guard stole the secret map.“ do: 1) záporu, 2) otázky, 3) budoucího času (will).", answer: "1) didn't steal, 2) Did the guard steal...?, 3) will steal." },
+      { id: 80, cat: "F", time: 30, prompt: "Najdi a oprav VŠECHNY 3 chyby: „She have never be in London, because she don't like flying.“", answer: "has never been, to London, doesn't like." },
+      { id: 81, cat: "F", time: 30, prompt: "Přelož: „Musíš běžet rychleji, jinak nás chytí hlídací psi!“", answer: "You must run faster, or the guard dogs will catch us!" },
+      { id: 82, cat: "F", time: 20, prompt: "Vyjmenuj za 20 s celkem 5 nepravidelných sloves včetně jejich 2. i 3. tvaru (nesmí být: be, go, do, have).", answer: "Kontrola učitelem (např. break-broke-broken, take-took-taken...)." },
+      { id: 83, cat: "F", time: 30, prompt: "Najdi a oprav VŠECHNY 3 chyby: „How many money did you spent on this most cheap boat?“", answer: "How much money, did you spend, the cheapest boat." },
+      { id: 84, cat: "F", time: 30, prompt: "Přelož: „Zatímco hacker vypínal kamery, já jsem našel tajný východ.“", answer: "While the hacker was turning off the cameras, I found a secret exit." },
+      { id: 85, cat: "F", time: 30, prompt: "Najdi a oprav VŠECHNY 3 chyby: „There is five guards outside, they watches us, and they can to see us!“", answer: "There are, watch, can see." },
+      { id: 86, cat: "F", time: 30, prompt: "Přelož: „Nikdo z našeho gangu neví, kde je schovaný ten motorový člun.“", answer: "Nobody in our gang knows where the speedboat is hidden." },
+      { id: 87, cat: "F", time: 30, prompt: "Řekni 3 bezchybné anglické věty, proč by vás měl ředitel věznice pustit na svobodu – použij slova: NEVER, BECAUSE a PROMISE!", answer: "Kontrola učitelem (3 bezchybné věty + slova NEVER, BECAUSE, PROMISE)." },
+      { id: 88, cat: "F", time: 30, prompt: "Přelož: „Už jsme prohledali knihovnu i kuchyň, ale ještě jsme nenašli žádnou uniformu.“", answer: "We have already searched the library and the kitchen, but we haven't found any uniform yet." },
+      { id: 89, cat: "F", time: 40, prompt: "[FINAL SPEEDBOAT CODE #89 — 40 s] Vytvoř bez jediné gramatické chyby souvislou anglickou větu (nebo 2 propojené věty) o minimálně 12 slovech obsahující všechna 4 slova: ALTHOUGH, ESCAPED, WASN'T a BECAUSE!", answer: "Kontrola učitelem (min. 12 slov + všechna 4 slova + bez jediné chyby)." },
+      { id: 90, cat: "F", time: 40, prompt: "[FINAL SPEEDBOAT CODE #90 — 40 s] Přelož bez jediné chyby finální únikový rozkaz: „Jestli nastartujeme tento člun dřív, než přiběhnou stráže, budeme volní a už nikdy se do Alcatrazu nevrátíme!“", answer: "If we start this boat before the guards arrive/get here, we will be free and we will never return / go back to Alcatraz!" }
+    ];
+
+    /* =========================================================================
+       2. WEB AUDIO API SOUND ENGINE
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("btnSoundToggle").textContent = soundEnabled ? "🔊 Zvuk: ZAP" : "🔇 Zvuk: VYP";
+      saveState();
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === "slam") {
+        // Heavy iron bars slam
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.32);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+
+        // Metallic clank
+        const clank = ctx.createOscillator();
+        const clankGain = ctx.createGain();
+        clank.type = "square";
+        clank.frequency.setValueAtTime(620, now + 0.03);
+        clank.frequency.exponentialRampToValueAtTime(280, now + 0.22);
+        clankGain.gain.setValueAtTime(0.18, now + 0.03);
+        clankGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        clank.connect(clankGain);
+        clankGain.connect(ctx.destination);
+        clank.start(now + 0.03);
+        clank.stop(now + 0.26);
+      } else if (type === "tick") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(980, now);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === "alarm" || type === "lockdown") {
+        const cycles = type === "lockdown" ? 3 : 1;
+        for (let i = 0; i < cycles; i++) {
+          const t = now + i * 0.55;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(440, t);
+          osc.frequency.linearRampToValueAtTime(880, t + 0.26);
+          osc.frequency.linearRampToValueAtTime(420, t + 0.52);
+          gain.gain.setValueAtTime(0.24, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.53);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.54);
+        }
+      } else if (type === "loot") {
+        // Keys jingle
+        [1320, 1760, 2093, 2637].forEach((freq, idx) => {
+          const t = now + idx * 0.06;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      } else if (type === "dice") {
+        for (let i = 0; i < 6; i++) {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(220 + Math.random() * 480, t);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        }
+      } else if (type === "fail") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(175, now);
+        osc.frequency.linearRampToValueAtTime(115, now + 0.42);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      } else if (type === "success") {
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const t = now + idx * 0.08;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.22, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.28);
+        });
+      } else if (type === "victory") {
+        // Speedboat rumble
+        const motor = ctx.createOscillator();
+        const motorGain = ctx.createGain();
+        motor.type = "sawtooth";
+        motor.frequency.setValueAtTime(65, now);
+        motor.frequency.linearRampToValueAtTime(130, now + 1.1);
+        motorGain.gain.setValueAtTime(0.22, now);
+        motorGain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+        motor.connect(motorGain);
+        motorGain.connect(ctx.destination);
+        motor.start(now);
+        motor.stop(now + 1.35);
+
+        // Victory fanfare
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0.25, 0.4, 0.55, 0.72, 0.95, 1.12];
+        notes.forEach((freq, idx) => {
+          const t = now + times[idx];
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.25, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      }
+    }
+
+    /* =========================================================================
+       3. GAME STATE & LOCALSTORAGE
+       ========================================================================= */
+    const STORAGE_KEY = "alcatraz_escape_v1_state";
+
+    function createDefaultState() {
+      return {
+        phase: "lobby", // lobby | game | victory
+        soundEnabled: true,
+        currentTurn: 0, // 0 = Gang A, 1 = Gang B
+        winnerIndex: null,
+        usedTasks: [],
+        latestLog: "Vítejte v Alcatrazu! Vyberte první taktickou akci.",
+        gangs: [
+          {
+            name: "🐀 The Rats",
+            players: ["Hráč 1", "Hráč 2", "Hráč 3"],
+            captainIdx: 0,
+            pos: 1,
+            heat: 0,
+            sabotagesUsed: 0,
+            inventory: [],
+            usedRoles: {},
+            stats: { solved: 0, failed: 0, lockdowns: 0, sabotages: 0 }
+          },
+          {
+            name: "🐺 Iron Wolves",
+            players: ["Hráč 1", "Hráč 2", "Hráč 3", "Hráč 4"],
+            captainIdx: 0,
+            pos: 1,
+            heat: 0,
+            sabotagesUsed: 0,
+            inventory: [],
+            usedRoles: {},
+            stats: { solved: 0, failed: 0, lockdowns: 0, sabotages: 0 }
+          }
+        ]
+      };
+    }
+
+    let state = createDefaultState();
+
+    // Runtime modal/timer variables (never persisted)
+    let activeTimerInterval = null;
+    let activeTimeRemaining = 0;
+    let activeTimerRunning = false;
+    let currentActionContext = null; // { type: 'safe'|'risky'|'loot'|'sabotage'|'boss', taskId: null }
+    let chaosRollInterval = null;
+    let confettiAnimId = null;
+
+    function saveState() {
+      state.soundEnabled = soundEnabled;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("LocalStorage unavailable", e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.gangs && parsed.gangs.length === 2) {
+            state = parsed;
+            soundEnabled = state.soundEnabled !== undefined ? state.soundEnabled : true;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not load state", e);
+      }
+    }
+
+    function showToast(msg, duration = 3500) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._hideTimeout);
+      el._hideTimeout = setTimeout(() => {
+        el.classList.add("hidden");
+      }, duration);
+    }
+
+    function logEvent(msg) {
+      state.latestLog = msg;
+      const el = document.getElementById("latestLog");
+      if (el) el.textContent = msg;
+    }
+
+    function clearAllTimers() {
+      if (activeTimerInterval) {
+        clearInterval(activeTimerInterval);
+        activeTimerInterval = null;
+      }
+      if (chaosRollInterval) {
+        clearInterval(chaosRollInterval);
+        chaosRollInterval = null;
+      }
+      activeTimerRunning = false;
+    }
+
+    /* =========================================================================
+       4. PHASE 1: LOBBY LOGIC
+       ========================================================================= */
+    function renderLobby() {
+      document.getElementById("inputGangA").value = state.gangs[0].name;
+      document.getElementById("inputGangB").value = state.gangs[1].name;
+      document.getElementById("countLabelA").textContent = state.gangs[0].players.length;
+      document.getElementById("countLabelB").textContent = state.gangs[1].players.length;
+
+      [0, 1].forEach(gIdx => {
+        const container = document.getElementById(gIdx === 0 ? "playersListA" : "playersListB");
+        container.innerHTML = "";
+        state.gangs[gIdx].players.forEach((pName, pIdx) => {
+          const role = ROLE_DEFS[Math.min(pIdx, ROLE_DEFS.length - 1)];
+          const row = document.createElement("div");
+          row.className = "player-row";
+          row.innerHTML = `
+            <input type="text" value="${escapeHtml(pName)}" placeholder="Jméno hráče ${pIdx + 1}"
+              oninput="updatePlayerName(${gIdx}, ${pIdx}, this.value)" />
+            <span class="role-pill" title="${escapeHtml(role.desc)}">${role.title}</span>
+          `;
+          container.appendChild(row);
+        });
+      });
+
+      // Fairness rule notice
+      const lenA = state.gangs[0].players.length;
+      const lenB = state.gangs[1].players.length;
+      const banner = document.getElementById("fairnessBanner");
+      if (lenA < lenB) {
+        banner.innerHTML = `⚖️ PRAVIDLO FÉROVOSTI (${lenA} vs. ${lenB}): <strong>${escapeHtml(state.gangs[0].name)}</strong> má méně hráčů, proto při startu dostane automaticky zdarma <strong>1× 💣 Smoke Bomb</strong>!`;
+      } else if (lenB < lenA) {
+        banner.innerHTML = `⚖️ PRAVIDLO FÉROVOSTI (${lenA} vs. ${lenB}): <strong>${escapeHtml(state.gangs[1].name)}</strong> má méně hráčů, proto při startu dostane automaticky zdarma <strong>1× 💣 Smoke Bomb</strong>!`;
+      } else {
+        banner.innerHTML = `⚖️ Vyrovnané počty hráčů (${lenA} vs. ${lenB}): Oba gangy startují s prázdným inventářem.`;
+      }
+    }
+
+    function updateLobbyNames() {
+      state.gangs[0].name = document.getElementById("inputGangA").value.trim() || "🐀 The Rats";
+      state.gangs[1].name = document.getElementById("inputGangB").value.trim() || "🐺 Iron Wolves";
+      renderLobby();
+      saveState();
+    }
+
+    function updatePlayerName(gIdx, pIdx, val) {
+      state.gangs[gIdx].players[pIdx] = val;
+      saveState();
+    }
+
+    function changePlayerCount(gIdx, delta) {
+      const players = state.gangs[gIdx].players;
+      const newLen = players.length + delta;
+      if (newLen < 2 || newLen > 5) return;
+      if (delta > 0) {
+        players.push(`Hráč ${newLen}`);
+      } else {
+        players.pop();
+      }
+      renderLobby();
+      saveState();
+    }
+
+    function startGame() {
+      // Clean empty player names
+      state.gangs.forEach(g => {
+        g.players = g.players.map((p, i) => (p.trim() ? p.trim() : `Hráč ${i + 1}`));
+        g.captainIdx = 0;
+        g.pos = 1;
+        g.heat = 0;
+        g.sabotagesUsed = 0;
+        g.inventory = [];
+        g.usedRoles = {};
+        g.stats = { solved: 0, failed: 0, lockdowns: 0, sabotages: 0 };
+      });
+
+      // Fairness rule 3 vs 4 (or any unequal player count)
+      const lenA = state.gangs[0].players.length;
+      const lenB = state.gangs[1].players.length;
+      if (lenA < lenB) {
+        state.gangs[0].inventory.push("smoke_bomb");
+        logEvent(`⚖️ ${state.gangs[0].name} získává zdarma 1× 💣 Smoke Bomb (pravidlo férovosti ${lenA} vs. ${lenB}).`);
+      } else if (lenB < lenA) {
+        state.gangs[1].inventory.push("smoke_bomb");
+        logEvent(`⚖️ ${state.gangs[1].name} získává zdarma 1× 💣 Smoke Bomb (pravidlo férovosti ${lenA} vs. ${lenB}).`);
+      } else {
+        logEvent("🚨 Mříže se zabouchly! Útěk z Alcatrazu právě začal!");
+      }
+
+      state.phase = "game";
+      state.currentTurn = 0;
+      state.winnerIndex = null;
+      state.usedTasks = [];
+
+      playSound("slam");
+      saveState();
+      renderApp();
+    }
+
+    function goToLobby() {
+      clearAllTimers();
+      closeModal();
+      stopConfetti();
+      state.phase = "lobby";
+      saveState();
+      renderApp();
+    }
+
+    function confirmResetGame() {
+      if (confirm("Opravdu chceš kompletně resetovat rozehranou hru a vrátit vše do výchozího stavu?")) {
+        clearAllTimers();
+        closeModal();
+        stopConfetti();
+        state = createDefaultState();
+        saveState();
+        renderApp();
+        showToast("🔄 Hra byla kompletně resetována.");
+      }
+    }
+
+    /* =========================================================================
+       5. RENDERING MAIN GAME (MAP, PANELS, ACTION DOCK)
+       ========================================================================= */
+    function renderApp() {
+      document.getElementById("btnSoundToggle").textContent = soundEnabled ? "🔊 Zvuk: ZAP" : "🔇 Zvuk: VYP";
+
+      // Check HEAT warning visual beacon
+      const highHeat = state.phase === "game" && state.gangs.some(g => g.heat >= 2);
+      document.body.classList.toggle("heat-warning", highHeat);
+
+      document.getElementById("lobbyView").classList.toggle("hidden", state.phase !== "lobby");
+      document.getElementById("gameView").classList.toggle("hidden", state.phase !== "game");
+      document.getElementById("victoryView").classList.toggle("hidden", state.phase !== "victory");
+
+      if (state.phase === "lobby") {
+        renderLobby();
+      } else if (state.phase === "game") {
+        renderMap();
+        renderGangPanel(0);
+        renderGangPanel(1);
+        renderActionDock();
+        document.getElementById("latestLog").textContent = state.latestLog;
+        document.getElementById("usedTasksCount").textContent = `Vyřešené úkoly: ${state.usedTasks.length} / 90`;
+      } else if (state.phase === "victory") {
+        renderVictoryScreen();
+      }
+    }
+
+    function renderMap() {
+      const container = document.getElementById("prisonMap");
+      // Snake layout:
+      // Row 1 (L->R): 1, 2, 3, 4, 5   (arrow down under 5)
+      // Row 2 (R->L): 10, 9, 8, 7, 6  (arrow down under 10)
+      // Row 3 (L->R): 11, 12, 13, 14, 15 (arrow down under 15)
+      // Row 4 (R->L): 20, 19, 18, 17, 16
+      const rows = [
+        { ids: [1, 2, 3, 4, 5], dir: "right", downAtCol: 8 },
+        { ids: [10, 9, 8, 7, 6], dir: "left", downAtCol: 0 },
+        { ids: [11, 12, 13, 14, 15], dir: "right", downAtCol: 8 },
+        { ids: [20, 19, 18, 17, 16], dir: "left", downAtCol: null }
+      ];
+
+      let html = "";
+      rows.forEach((row) => {
+        html += `<div class="snake-row">`;
+        row.ids.forEach((zoneId, idx) => {
+          const z = ZONES[zoneId - 1];
+          const typeClass = z.type !== "normal" ? `type-${z.type}` : "";
+          const tokensHtml = buildTokensForZone(zoneId);
+          html += `
+            <div class="map-cell ${typeClass}">
+              <div class="cell-top">
+                <span>#${z.id}</span>
+                <span class="cell-badge">${z.icon}</span>
+              </div>
+              <div class="cell-name">${z.name}</div>
+              <div class="cell-tokens">${tokensHtml}</div>
+            </div>
+          `;
+          if (idx < 4) {
+            html += `<div class="arrow-h">${row.dir === "right" ? "➔" : "⬅"}</div>`;
+          }
+        });
+        html += `</div>`;
+
+        if (row.downAtCol !== null) {
+          html += `<div class="connector-row">`;
+          for (let c = 0; c < 9; c++) {
+            html += c === row.downAtCol ? `<div class="arrow-v">⬇</div>` : `<div></div>`;
+          }
+          html += `</div>`;
+        }
+      });
+
+      container.innerHTML = html;
+    }
+
+    function buildTokensForZone(zoneId) {
+      let out = "";
+      state.gangs.forEach((g, idx) => {
+        if (g.pos === zoneId) {
+          const shortName = g.name.split(" ")[0] || (idx === 0 ? "A" : "B");
+          out += `<span class="token ${idx === 0 ? "token-a" : "token-b"}" title="${escapeHtml(g.name)}">${escapeHtml(shortName)}</span>`;
+        }
+      });
+      return out;
+    }
+
+    function renderGangPanel(gIdx) {
+      const g = state.gangs[gIdx];
+      const isTurn = state.currentTurn === gIdx;
+      const panel = document.getElementById(`panelGang${gIdx}`);
+      panel.className = `gang-panel ${gIdx === 0 ? "panel-a" : "panel-b"} ${isTurn ? "active-turn" : ""}`;
+
+      const z = ZONES[g.pos - 1];
+      const captainName = g.players[g.captainIdx] || g.players[0];
+
+      // Roles HTML
+      let rolesHtml = "";
+      g.players.forEach((pName, pIdx) => {
+        const roleDef = ROLE_DEFS[Math.min(pIdx, ROLE_DEFS.length - 1)];
+        const isUsed = !!g.usedRoles[roleDef.key];
+        const disabledAttr = (isUsed || roleDef.key === "lookout") ? "disabled" : "";
+        let actionHint = roleDef.short;
+        if (roleDef.key === "muscle") actionHint = "Aktivní při obraně";
+
+        rolesHtml += `
+          <button class="role-btn ${isUsed ? "used" : ""}" ${disabledAttr}
+            onclick="activateRole(${gIdx}, '${roleDef.key}')" title="${escapeHtml(roleDef.desc)}">
+            <div>
+              <strong>${roleDef.title}</strong>
+              <span class="role-btn-sub">${escapeHtml(pName)} • ${actionHint}</span>
+            </div>
+            <span>${isUsed ? "✓" : "⚡"}</span>
+          </button>
+        `;
+      });
+
+      // Inventory HTML
+      let invHtml = "";
+      if (g.inventory.length === 0) {
+        invHtml = `<div class="inv-empty">Žádné pašované předměty</div>`;
+      } else {
+        g.inventory.forEach((itemId, itemIdx) => {
+          const item = ITEM_DEFS[itemId];
+          if (!item) return;
+          invHtml += `
+            <button class="inv-item" onclick="useInventoryItem(${gIdx}, ${itemIdx})" title="${escapeHtml(item.desc)}">
+              <span>${item.icon} ${item.name}</span>
+              <small>${itemId === "smoke_bomb" ? "Obrana / pasivní" : "Klikni pro použití"}</small>
+            </button>
+          `;
+        });
+      }
+
+      panel.innerHTML = `
+        <div class="panel-header">
+          <div class="gang-title">${escapeHtml(g.name)}</div>
+          ${isTurn ? `<span class="turn-badge">🎯 NA TAHU</span>` : `<button class="btn-mini" onclick="setTurn(${gIdx})">Přepnout tah</button>`}
+        </div>
+
+        <div class="zone-box">
+          <div class="zone-label">📍 ${z.id}. ${z.name} ${z.icon}</div>
+          <div class="mini-controls" title="Ruční úprava pozice učitelem">
+            <button class="btn-mini" onclick="manualMove(${gIdx}, -1)">-1</button>
+            <button class="btn-mini" onclick="manualMove(${gIdx}, 1)">+1</button>
+          </div>
+        </div>
+
+        <div class="captain-box">
+          <div class="captain-top">
+            <span>👤 KAPITÁN TAHU (${g.captainIdx + 1}/${g.players.length})</span>
+            <button class="btn-mini" onclick="rotateCaptain(${gIdx})">Další ↻</button>
+          </div>
+          <div class="captain-name">${escapeHtml(captainName)}</div>
+        </div>
+
+        <div class="heat-section">
+          <div class="heat-header">
+            <span>🚨 HEAT: ${g.heat} / 3</span>
+            <div class="mini-controls">
+              <button class="btn-mini" onclick="adjustHeat(${gIdx}, -1, true)">-1</button>
+              <button class="btn-mini" onclick="adjustHeat(${gIdx}, 1, true)">+1</button>
+            </div>
+          </div>
+          <div class="heat-bars">
+            <div class="heat-seg ${g.heat >= 1 ? "lit" : ""}"></div>
+            <div class="heat-seg ${g.heat >= 2 ? "lit" : ""}"></div>
+            <div class="heat-seg ${g.heat >= 3 ? "lit" : ""}"></div>
+          </div>
+        </div>
+
+        <div class="sabotage-bar">
+          <span>🐀 Sabotáže: ${g.sabotagesUsed} / 3</span>
+          <span style="color:${g.sabotagesUsed >= 3 ? "var(--red)" : "var(--green)"}">
+            ${g.sabotagesUsed >= 3 ? "VYČERPÁNO" : `Zbývá ${3 - g.sabotagesUsed}`}
+          </span>
+        </div>
+
+        <div class="section-subhead">🎭 Tajné role (1× za hru)</div>
+        <div class="roles-list">${rolesHtml}</div>
+
+        <div class="section-subhead">🎒 Inventář (Pašované předměty)</div>
+        <div class="inventory-grid">${invHtml}</div>
+      `;
+    }
+
+    function renderActionDock() {
+      const dock = document.getElementById("actionDock");
+      const gIdx = state.currentTurn;
+      const g = state.gangs[gIdx];
+      const onBoss = BOSS_ZONES.includes(g.pos);
+      const onLoot = LOOT_ZONES.includes(g.pos);
+      const hasUniform = g.inventory.includes("guard_uniform");
+
+      if (onBoss) {
+        const isFinal = g.pos === 20;
+        dock.innerHTML = `
+          <div class="action-dock-header">
+            <h3>☠️ BOSS CHECKPOINT — ${escapeHtml(g.name)} (${g.pos}. ${ZONES[g.pos - 1].name})</h3>
+            <span style="color:var(--gold); font-weight:700;">Kapitán: ${escapeHtml(g.players[g.captainIdx])}</span>
+          </div>
+          <div class="actions-grid">
+            <button class="action-btn act-boss" onclick="openTaskPicker('boss')">
+              <span class="act-title">${isFinal ? "🚤 FINÁLNÍ ÚNIKOVÝ KÓD (SPEEDBOAT #89 / #90)" : "☠️ PROLOMIT BOSS CHECKPOINT (Kategorie F: 76–90)"}</span>
+              <span class="act-meta">${isFinal ? "Limit 40 s • Úspěch = VÍTĚZSTVÍ! | Neúspěch = pád na pole 19 + 1 HEAT" : "Limit 30 s • Úspěch = postup na pole " + (g.pos + 1) + " | Neúspěch = +1 HEAT"}</span>
+            </button>
+            ${(!isFinal && hasUniform) ? `
+              <button class="action-btn act-loot highlight-loot" style="grid-column:1/-1; text-align:center; align-items:center;"
+                onclick="useInventoryItem(${gIdx}, ${g.inventory.indexOf('guard_uniform')})">
+                <span class="act-title">👮 POUŽÍT GUARD UNIFORM (Obejít Boss #${g.pos} zdarma!)</span>
+                <span class="act-meta">Okamžitě odemkne Checkpoint a posune gang na pole ${g.pos + 1} bez otázky</span>
+              </button>
+            ` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      const sabDisabled = g.sabotagesUsed >= 3 ? "disabled" : "";
+
+      dock.innerHTML = `
+        <div class="action-dock-header">
+          <h3>🎯 VYBER TAKTICKOU AKCI PRO: ${escapeHtml(g.name)}</h3>
+          <span style="color:var(--cyan); font-weight:700;">👤 Kapitán: ${escapeHtml(g.players[g.captainIdx])}</span>
+        </div>
+        <div class="actions-grid">
+          <button class="action-btn act-safe" onclick="openTaskPicker('safe')">
+            <span class="act-title">🚶 SAFE WALK (+1 pole)</span>
+            <span class="act-meta">Kategorie A, B, D • 15 s<br/>Neúspěch: 0 postih</span>
+          </button>
+          <button class="action-btn act-risky" onclick="openTaskPicker('risky')">
+            <span class="act-title">🕳️ RISKY TUNNEL (+2 pole)</span>
+            <span class="act-meta">Kategorie E (61–75) • 25 s<br/>Neúspěch: +1 HEAT</span>
+          </button>
+          <button class="action-btn act-loot ${onLoot ? "highlight-loot" : ""}" onclick="openTaskPicker('loot')">
+            <span class="act-title">🎒 SCAVENGE / LOOT ${onLoot ? "★" : ""}</span>
+            <span class="act-meta">Kategorie C, B • 20 s<br/>Úspěch: 1 pašovaný předmět</span>
+          </button>
+          <button class="action-btn act-sabotage" ${sabDisabled} onclick="openTaskPicker('sabotage')">
+            <span class="act-title">🐀 SNITCH / SABOTAGE</span>
+            <span class="act-meta">Kategorie A, C, D • 20 s<br/>Soupeř: +1 HEAT & -1 pole | Neúspěch: ty +1 HEAT</span>
+          </button>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       6. TURN, MOVEMENT, HEAT, LOCKDOWN & SPECIAL ZONES
+       ========================================================================= */
+    function setTurn(gIdx) {
+      state.currentTurn = gIdx;
+      saveState();
+      renderApp();
+    }
+
+    function rotateCaptain(gIdx) {
+      const g = state.gangs[gIdx];
+      g.captainIdx = (g.captainIdx + 1) % g.players.length;
+      saveState();
+      renderApp();
+    }
+
+    function endTurn() {
+      // Rotate captain of the gang that just played, then switch active turn
+      const g = state.gangs[state.currentTurn];
+      g.captainIdx = (g.captainIdx + 1) % g.players.length;
+      state.currentTurn = state.currentTurn === 0 ? 1 : 0;
+      saveState();
+      renderApp();
+    }
+
+    function manualMove(gIdx, delta) {
+      const g = state.gangs[gIdx];
+      g.pos = Math.max(1, Math.min(20, g.pos + delta));
+      logEvent(`🔧 Učitel upravil pozici gangu ${g.name} na pole ${g.pos}. ${ZONES[g.pos - 1].name}.`);
+      saveState();
+      renderApp();
+    }
+
+    function moveGangForward(gIdx, steps, triggerChaos = true) {
+      const g = state.gangs[gIdx];
+      let stoppedAtBoss = false;
+
+      for (let i = 0; i < steps; i++) {
+        if (g.pos >= 20) break;
+        g.pos += 1;
+        if (BOSS_ZONES.includes(g.pos)) {
+          stoppedAtBoss = true;
+          break;
+        }
+      }
+
+      if (stoppedAtBoss) {
+        showToast(`☠️ ${g.name} dorazil na BOSS pole ${g.pos}. ${ZONES[g.pos - 1].name} a MUSÍ se zde zastavit!`, 4200);
+        logEvent(`☠️ ${g.name} zastavil na BOSS poli ${g.pos}. ${ZONES[g.pos - 1].name}.`);
+      } else {
+        logEvent(`➡️ ${g.name} se posunul na pole ${g.pos}. ${ZONES[g.pos - 1].name}.`);
+      }
+
+      saveState();
+      renderApp();
+
+      if (triggerChaos && CHAOS_ZONES.includes(g.pos)) {
+        openChaosModal(gIdx);
+        return true; // indicates chaos modal took over turn end
+      }
+      return false;
+    }
+
+    function moveGangBackward(gIdx, steps) {
+      const g = state.gangs[gIdx];
+      g.pos = Math.max(1, g.pos - steps);
+      saveState();
+      renderApp();
+    }
+
+    function adjustHeat(gIdx, delta, isManual = false) {
+      const g = state.gangs[gIdx];
+      g.heat = Math.max(0, g.heat + delta);
+
+      if (delta > 0) {
+        if (g.heat >= 3) {
+          triggerLockdown(gIdx);
+          return;
+        } else {
+          playSound("alarm");
+          if (!isManual) {
+            showToast(`🚨 ${g.name} dostává +1 HEAT (${g.heat}/3)!`);
+          }
+        }
+      }
+      saveState();
+      renderApp();
+    }
+
+    function triggerLockdown(gIdx) {
+      const g = state.gangs[gIdx];
+      g.heat = 0;
+      g.pos = Math.max(1, g.pos - 3);
+      g.stats.lockdowns += 1;
+
+      playSound("lockdown");
+      logEvent(`🚨 LOCKDOWN! ${g.name} dosáhl HEAT 3/3 a spadl o -3 pole zpět na ${g.pos}. ${ZONES[g.pos - 1].name}!`);
+
+      document.getElementById("lockdownText").textContent =
+        `${g.name.toUpperCase()} — STRÁŽE VÁS CHYTILY! (-3 POLE → ZÓNA ${g.pos}. ${ZONES[g.pos - 1].name})`;
+      document.getElementById("lockdownOverlay").classList.remove("hidden");
+
+      saveState();
+      renderApp();
+    }
+
+    function closeLockdownOverlay() {
+      document.getElementById("lockdownOverlay").classList.add("hidden");
+    }
+
+    /* =========================================================================
+       7. SECRET ROLES & INVENTORY ACTIONS
+       ========================================================================= */
+    function activateRole(gIdx, roleKey) {
+      const g = state.gangs[gIdx];
+      if (g.usedRoles[roleKey]) return;
+
+      if (roleKey === "mastermind") {
+        g.usedRoles.mastermind = true;
+        playSound("loot");
+        logEvent(`🧠 ${g.name} aktivoval THE MASTERMIND! Učitel může prozradit 2 anglická slovíčka.`);
+        showToast("🧠 THE MASTERMIND AKTIVOVÁN: Učitel smí gangu napovědět 2 anglická slovíčka!", 5500);
+        saveState();
+        renderApp();
+      } else if (roleKey === "muscle") {
+        showToast("💪 THE MUSCLE se aktivuje automaticky v okně obrany, když na vás soupeř zaútočí sabotáží!", 4200);
+      } else if (roleKey === "hacker") {
+        if (g.heat <= 0) {
+          showToast("💻 HEAT gangu je už 0/3 – šetři si Hackera na horší časy!");
+          return;
+        }
+        g.usedRoles.hacker = true;
+        g.heat = Math.max(0, g.heat - 1);
+        playSound("success");
+        logEvent(`💻 ${g.name} použil THE HACKER a snížil HEAT na ${g.heat}/3!`);
+        showToast(`💻 THE HACKER vypnul kamery! HEAT snížen na ${g.heat}/3.`);
+        saveState();
+        renderApp();
+      } else if (roleKey === "pickpocket") {
+        const oppIdx = gIdx === 0 ? 1 : 0;
+        const opp = state.gangs[oppIdx];
+        if (opp.inventory.length === 0) {
+          showToast(`🤏 Soupeř (${opp.name}) nemá v inventáři žádný předmět ke krádeži!`);
+          return;
+        }
+        openPickpocketModal(gIdx, oppIdx);
+      }
+    }
+
+    function openPickpocketModal(thiefIdx, victimIdx) {
+      const thief = state.gangs[thiefIdx];
+      const victim = state.gangs[victimIdx];
+
+      let itemsHtml = "";
+      victim.inventory.forEach((itemId, idx) => {
+        const item = ITEM_DEFS[itemId];
+        itemsHtml += `
+          <button class="loot-card-btn" onclick="executePickpocket(${thiefIdx}, ${victimIdx}, ${idx})">
+            <strong>${item.icon} ${item.name}</strong>
+            <span>${item.desc}</span>
+          </button>
+        `;
+      });
+
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">🤏 THE PICKPOCKET — KRÁDEŽ PŘEDMĚTU</div>
+          <button class="btn-close" onclick="closeModal()">✖</button>
+        </div>
+        <p style="margin-bottom:12px;">Vyber 1 předmět z inventáře gangu <strong>${escapeHtml(victim.name)}</strong>, který ukradne <strong>${escapeHtml(thief.name)}</strong>:</p>
+        <div class="loot-choices">${itemsHtml}</div>
+      `);
+    }
+
+    function executePickpocket(thiefIdx, victimIdx, itemIdx) {
+      const thief = state.gangs[thiefIdx];
+      const victim = state.gangs[victimIdx];
+      const [stolen] = victim.inventory.splice(itemIdx, 1);
+      if (stolen) {
+        thief.inventory.push(stolen);
+        thief.usedRoles.pickpocket = true;
+        playSound("loot");
+        const item = ITEM_DEFS[stolen];
+        logEvent(`🤏 ${thief.name} (Pickpocket) ukradl předmět ${item.icon} ${item.name} gangu ${victim.name}!`);
+        showToast(`🤏 Ukradeno: ${item.icon} ${item.name} přesunut k ${thief.name}!`);
+      }
+      closeModal();
+      saveState();
+      renderApp();
+    }
+
+    function useInventoryItem(gIdx, itemIdx) {
+      const g = state.gangs[gIdx];
+      const itemId = g.inventory[itemIdx];
+      if (!itemId) return;
+
+      if (itemId === "smoke_bomb") {
+        showToast("💣 Smoke Bomb se používá automaticky jako obrana, když na vás soupeř pošle sabotáž!");
+        return;
+      }
+
+      if (itemId === "fake_alibi") {
+        if (g.heat === 0) {
+          showToast("📄 HEAT je už 0/3 – Fake Alibi si schovej na později!");
+          return;
+        }
+        g.inventory.splice(itemIdx, 1);
+        g.heat = 0;
+        playSound("success");
+        logEvent(`📄 ${g.name} použil Fake Alibi a vynuloval HEAT na 0/3!`);
+        showToast(`📄 Fake Alibi použito! HEAT gangu ${g.name} je 0/3.`);
+        saveState();
+        renderApp();
+        return;
+      }
+
+      if (itemId === "master_key") {
+        if (BOSS_ZONES.includes(g.pos)) {
+          showToast("🔑 Master Key nelze použít k útěku z Boss pole! Na pole 7/15 potřebuješ Guard Uniform nebo Boss kód.");
+          return;
+        }
+        g.inventory.splice(itemIdx, 1);
+        playSound("loot");
+        showToast(`🔑 ${g.name} použil Master Key (+1 pole zdarma)!`);
+        moveGangForward(gIdx, 1, true);
+        return;
+      }
+
+      if (itemId === "guard_uniform") {
+        if (g.pos === 20) {
+          showToast("👮 Guard Uniform NEFUNGUJE na finálním poli 20 (Speedboat)! Musíte splnit finální Boss kód!", 4200);
+          return;
+        }
+        if (g.pos !== 7 && g.pos !== 15) {
+          showToast("👮 Guard Uniform lze použít POUZE na Boss poli 7 (Checkpoint) nebo 15 (Sewers)!");
+          return;
+        }
+        g.inventory.splice(itemIdx, 1);
+        playSound("success");
+        g.pos += 1;
+        logEvent(`👮 ${g.name} použil Guard Uniform a proklouzl přes Boss Checkpoint na pole ${g.pos}. ${ZONES[g.pos - 1].name}!`);
+        showToast(`👮 Guard Uniform fungovala! Postup na pole ${g.pos}. ${ZONES[g.pos - 1].name}.`);
+        if (state.currentTurn === gIdx) {
+          endTurn();
+        } else {
+          saveState();
+          renderApp();
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. TASK PICKER & ACTIVE TASK MODAL
+       ========================================================================= */
+    function getAllowedCategories(actionType) {
+      if (actionType === "safe") return ["A", "B", "D"];
+      if (actionType === "risky") return ["E"];
+      if (actionType === "loot") return ["C", "B"];
+      if (actionType === "sabotage") return ["A", "C", "D"];
+      if (actionType === "boss") return ["F"];
+      return ["A"];
+    }
+
+    function openTaskPicker(actionType) {
+      currentActionContext = { type: actionType, taskId: null };
+      const cats = getAllowedCategories(actionType);
+      const g = state.gangs[state.currentTurn];
+      const isFinalBoss = actionType === "boss" && g.pos === 20;
+
+      const availableTasks = TASKS.filter(t => cats.includes(t.cat) && !state.usedTasks.includes(t.id));
+
+      let html = `
+        <div class="modal-header">
+          <div class="modal-title">📋 VYBER ČÍSLO ÚKOLU (${actionType.toUpperCase()})</div>
+          <button class="btn-close" onclick="closeModal()">✖</button>
+        </div>
+        <div class="picker-top-actions">
+          <button class="btn-random-pick" ${availableTasks.length === 0 ? "disabled" : ""}
+            onclick="pickRandomTask('${actionType}')">
+            🎲 Vylosovat náhodné nepoužité číslo (${availableTasks.length} volných)
+          </button>
+          ${availableTasks.length === 0 ? `<button class="btn-top accent" onclick="resetCategoriesTasks('${cats.join(",")}', '${actionType}')">🔄 Obnovit vyčerpané úkoly</button>` : ""}
+        </div>
+      `;
+
+      if (isFinalBoss) {
+        const t89Used = state.usedTasks.includes(89);
+        const t90Used = state.usedTasks.includes(90);
+        html += `
+          <div class="cat-block" style="background:rgba(255,209,102,0.1); padding:12px; border-radius:10px; border:1px solid var(--gold);">
+            <h4>🚤 PRIORITNÍ FINÁLNÍ SPEEDBOAT KÓDY (40 s):</h4>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="num-btn final-code ${t89Used ? "used" : ""}" style="flex:1; padding:12px;" ${t89Used ? "disabled" : ""} onclick="openTaskModal(89)">
+                🚤 FINAL CODE #89
+              </button>
+              <button class="num-btn final-code ${t90Used ? "used" : ""}" style="flex:1; padding:12px;" ${t90Used ? "disabled" : ""} onclick="openTaskModal(90)">
+                🚤 FINAL CODE #90
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      cats.forEach(cat => {
+        const catTasks = TASKS.filter(t => t.cat === cat);
+        html += `<div class="cat-block"><h4>${CATEGORY_NAMES[cat]}</h4><div class="num-grid">`;
+        catTasks.forEach(t => {
+          const isUsed = state.usedTasks.includes(t.id);
+          const isFinalNum = t.id === 89 || t.id === 90;
+          html += `
+            <button class="num-btn ${isUsed ? "used" : ""} ${isFinalNum ? "final-code" : ""}"
+              ${isUsed ? "disabled" : ""} onclick="openTaskModal(${t.id})">
+              ${t.id}
+            </button>
+          `;
+        });
+        html += `</div></div>`;
+      });
+
+      openModal(html);
+    }
+
+    function resetCategoriesTasks(catsStr, actionType) {
+      const cats = catsStr.split(",");
+      const idsToFree = TASKS.filter(t => cats.includes(t.cat)).map(t => t.id);
+      state.usedTasks = state.usedTasks.filter(id => !idsToFree.includes(id));
+      saveState();
+      openTaskPicker(actionType);
+    }
+
+    function pickRandomTask(actionType) {
+      const cats = getAllowedCategories(actionType);
+      const g = state.gangs[state.currentTurn];
+
+      // On final speedboat, prioritize #89 or #90 if available
+      if (actionType === "boss" && g.pos === 20) {
+        const finals = [89, 90].filter(id => !state.usedTasks.includes(id));
+        if (finals.length > 0) {
+          const chosen = finals[Math.floor(Math.random() * finals.length)];
+          openTaskModal(chosen);
+          return;
+        }
+      }
+
+      const pool = TASKS.filter(t => cats.includes(t.cat) && !state.usedTasks.includes(t.id));
+      if (pool.length === 0) return;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      openTaskModal(chosen.id);
+    }
+
+    function openTaskModal(taskId) {
+      clearAllTimers();
+      const task = TASKS.find(t => t.id === taskId);
+      if (!task) return;
+
+      currentActionContext.taskId = taskId;
+
+      // Determine time limit based on action / task rules
+      let timeLimit = task.time;
+      if (currentActionContext.type === "loot" && timeLimit < 20) timeLimit = 20;
+      if (currentActionContext.type === "sabotage" && timeLimit < 20) timeLimit = 20;
+
+      activeTimeRemaining = timeLimit;
+      activeTimerRunning = false;
+
+      let promptHtml = "";
+      if (task.cat === "C") {
+        promptHtml = `
+          <div style="font-size:0.95rem; color:var(--cyan); margin-bottom:8px; font-weight:700;">
+            🗣️ VYSVĚTLI ANGLICKY SPOLUHRÁČŮM (NESMÍŠ ŘÍCT ZAKÁZANÁ SLOVA):
+          </div>
+          <div class="taboo-word">${escapeHtml(task.word)}</div>
+          <div class="taboo-badges">
+            ${task.forbidden.map(w => `<span class="taboo-badge">🚫 ${escapeHtml(w)}</span>`).join("")}
+          </div>
+        `;
+      } else {
+        promptHtml = `<div class="task-prompt-text">${escapeHtml(task.prompt)}</div>`;
+      }
+
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">ÚKOL #${task.id} • ${escapeHtml(state.gangs[state.currentTurn].name)}</div>
+          <button class="btn-close" onclick="closeModal()">✖ Zrušit</button>
+        </div>
+
+        <div class="task-meta-bar">
+          <span class="task-cat-pill">${CATEGORY_NAMES[task.cat]}</span>
+          <div class="timer-box">
+            <span id="timerDisplay" class="timer-display">${activeTimeRemaining}s</span>
+            <button id="btnTimerToggle" class="btn-top accent" onclick="toggleTaskTimer()">▶️ Start</button>
+            <button class="btn-top" onclick="resetTaskTimer(${timeLimit})">↺</button>
+          </div>
+        </div>
+
+        <div class="task-prompt-card">
+          ${promptHtml}
+        </div>
+
+        <div id="solutionBox" class="solution-box hidden">
+          ✅ ŘEŠENÍ: ${escapeHtml(task.answer)}
+        </div>
+
+        <div class="task-footer-btns">
+          <button class="btn-reveal" onclick="toggleSolution()">👁️ Ukázat řešení učiteli</button>
+          <div class="judge-btns">
+            <button class="btn-fail" onclick="resolveTask(false)">❌ NEÚSPĚCH</button>
+            <button class="btn-success" onclick="resolveTask(true)">✅ ÚSPĚCH</button>
+          </div>
+        </div>
+      `);
+
+      // Auto-start countdown right away
+      toggleTaskTimer();
+    }
+
+    function toggleTaskTimer() {
+      const btn = document.getElementById("btnTimerToggle");
+      if (!btn) return;
+
+      if (activeTimerRunning) {
+        clearInterval(activeTimerInterval);
+        activeTimerInterval = null;
+        activeTimerRunning = false;
+        btn.textContent = "▶️ Start";
+      } else {
+        if (activeTimeRemaining <= 0) return;
+        activeTimerRunning = true;
+        btn.textContent = "⏸️ Pauza";
+        activeTimerInterval = setInterval(() => {
+          activeTimeRemaining -= 1;
+          const disp = document.getElementById("timerDisplay");
+          if (disp) {
+            disp.textContent = `${activeTimeRemaining}s`;
+            disp.classList.toggle("urgent", activeTimeRemaining <= 5);
+          }
+          if (activeTimeRemaining > 0 && activeTimeRemaining <= 5) {
+            playSound("tick");
+          }
+          if (activeTimeRemaining <= 0) {
+            clearInterval(activeTimerInterval);
+            activeTimerInterval = null;
+            activeTimerRunning = false;
+            playSound("fail");
+            if (btn) btn.textContent = "⏰ Čas vypršel";
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTaskTimer(limit) {
+      clearInterval(activeTimerInterval);
+      activeTimerInterval = null;
+      activeTimerRunning = false;
+      activeTimeRemaining = limit;
+      const disp = document.getElementById("timerDisplay");
+      const btn = document.getElementById("btnTimerToggle");
+      if (disp) {
+        disp.textContent = `${limit}s`;
+        disp.classList.remove("urgent");
+      }
+      if (btn) btn.textContent = "▶️ Start";
+    }
+
+    function toggleSolution() {
+      const box = document.getElementById("solutionBox");
+      if (box) box.classList.toggle("hidden");
+    }
+
+    function resolveTask(isSuccess) {
+      clearAllTimers();
+      const ctx = currentActionContext;
+      if (!ctx) return;
+
+      const gIdx = state.currentTurn;
+      const oppIdx = gIdx === 0 ? 1 : 0;
+      const g = state.gangs[gIdx];
+      const opp = state.gangs[oppIdx];
+
+      // Mark task as used
+      if (ctx.taskId && !state.usedTasks.includes(ctx.taskId)) {
+        state.usedTasks.push(ctx.taskId);
+      }
+
+      if (isSuccess) {
+        g.stats.solved += 1;
+      } else {
+        g.stats.failed += 1;
+      }
+
+      closeModal();
+
+      // Handle each action type
+      if (ctx.type === "safe") {
+        if (isSuccess) {
+          playSound("success");
+          const chaosOpened = moveGangForward(gIdx, 1, true);
+          if (!chaosOpened) endTurn();
+        } else {
+          playSound("fail");
+          logEvent(`🚶 ${g.name} neuspěl v Safe Walk – zůstává stát bez postihu.`);
+          endTurn();
+        }
+      } else if (ctx.type === "risky") {
+        if (isSuccess) {
+          playSound("success");
+          const chaosOpened = moveGangForward(gIdx, 2, true);
+          if (!chaosOpened) endTurn();
+        } else {
+          playSound("fail");
+          logEvent(`🕳️ ${g.name} selhal v Risky Tunnel! Zůstává stát a dostává +1 HEAT.`);
+          adjustHeat(gIdx, 1);
+          endTurn();
+        }
+      } else if (ctx.type === "loot") {
+        if (isSuccess) {
+          playSound("loot");
+          openLootChoiceModal(gIdx);
+        } else {
+          playSound("fail");
+          logEvent(`🎒 ${g.name} nic nenašel při Scavenge / Loot.`);
+          endTurn();
+        }
+      } else if (ctx.type === "sabotage") {
+        g.sabotagesUsed += 1;
+        g.stats.sabotages += 1;
+        if (isSuccess) {
+          const oppHasSmoke = opp.inventory.includes("smoke_bomb");
+          const oppHasMuscle = opp.players.length >= 2 && !opp.usedRoles.muscle;
+          if (oppHasSmoke || oppHasMuscle) {
+            playSound("alarm");
+            openSabotageDefenseModal(gIdx, oppIdx, oppHasSmoke, oppHasMuscle);
+          } else {
+            applySabotageHit(gIdx, oppIdx);
+          }
+        } else {
+          playSound("fail");
+          logEvent(`🐀 Strážný neuvěřil sabotáži gangu ${g.name}! Útočník dostává +1 HEAT!`);
+          adjustHeat(gIdx, 1);
+          endTurn();
+        }
+      } else if (ctx.type === "boss") {
+        if (g.pos === 20) {
+          // FINAL SPEEDBOAT
+          if (isSuccess) {
+            state.phase = "victory";
+            state.winnerIndex = gIdx;
+            playSound("victory");
+            logEvent(`🏆 ${g.name} NASTARTOVAL ČLUN A UTEKL Z ALCATRAZU!`);
+            saveState();
+            renderApp();
+            startConfetti();
+          } else {
+            playSound("fail");
+            g.pos = 19;
+            logEvent(`☠️ ${g.name} selhal u člunu! Padá zpět na 19. BEACH a dostává +1 HEAT!`);
+            adjustHeat(gIdx, 1);
+            endTurn();
+          }
+        } else {
+          // BOSS 7 or 15
+          if (isSuccess) {
+            playSound("success");
+            g.pos += 1;
+            logEvent(`☠️ ${g.name} pokořil Boss Checkpoint a postupuje na pole ${g.pos}. ${ZONES[g.pos - 1].name}!`);
+            showToast(`✅ BOSS CHECKPOINT POKOŘEN! Postup na pole ${g.pos}.`);
+            endTurn();
+          } else {
+            playSound("fail");
+            logEvent(`☠️ ${g.name} neprolomil Boss Checkpoint na poli ${g.pos} a dostává +1 HEAT!`);
+            adjustHeat(gIdx, 1);
+            endTurn();
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. LOOT CHOICE & SABOTAGE DEFENSE MODALS
+       ========================================================================= */
+    function openLootChoiceModal(gIdx) {
+      const g = state.gangs[gIdx];
+      let cards = "";
+      Object.values(ITEM_DEFS).forEach(item => {
+        cards += `
+          <button class="loot-card-btn" onclick="claimLootItem(${gIdx}, '${item.id}')">
+            <strong>${item.icon} ${item.name}</strong>
+            <span>${item.desc}</span>
+          </button>
+        `;
+      });
+
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">🎒 PAŠOVANÁ KOŘIST — ${escapeHtml(g.name)}</div>
+        </div>
+        <p style="margin-bottom:10px; font-size:1.05rem;">Úkol splněn! Vyberte si <strong>1 pašovaný předmět</strong> do inventáře:</p>
+        <div class="loot-choices">${cards}</div>
+      `);
+    }
+
+    function claimLootItem(gIdx, itemId) {
+      const g = state.gangs[gIdx];
+      g.inventory.push(itemId);
+      const item = ITEM_DEFS[itemId];
+      playSound("loot");
+      logEvent(`🎒 ${g.name} propašoval do inventáře: ${item.icon} ${item.name}!`);
+      showToast(`🎒 Získáno: ${item.icon} ${item.name}`);
+      closeModal();
+      endTurn();
+    }
+
+    function openSabotageDefenseModal(attackerIdx, defenderIdx, hasSmoke, hasMuscle) {
+      const attacker = state.gangs[attackerIdx];
+      const defender = state.gangs[defenderIdx];
+
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">🛡️ OBRANA PROTI SABOTÁŽI!</div>
+        </div>
+        <p style="font-size:1.15rem; margin-bottom:16px;">
+          Gang <strong>${escapeHtml(attacker.name)}</strong> poslal stráže na <strong>${escapeHtml(defender.name)}</strong> (+1 HEAT a -1 pole)!<br/>
+          Chce se <strong>${escapeHtml(defender.name)}</strong> ubránit?
+        </p>
+        <div class="loot-choices">
+          ${hasSmoke ? `
+            <button class="loot-card-btn" onclick="defendSabotage(${attackerIdx}, ${defenderIdx}, 'smoke')">
+              <strong>💣 Použít Smoke Bomb</strong>
+              <span>Spotřebuje 1× Smoke Bomb z inventáře a kompletně zablokuje sabotáž!</span>
+            </button>
+          ` : ""}
+          ${hasMuscle ? `
+            <button class="loot-card-btn" onclick="defendSabotage(${attackerIdx}, ${defenderIdx}, 'muscle')">
+              <strong>💪 Použít THE MUSCLE</strong>
+              <span>Využije tajnou roli (1× za hru) a zablokuje sabotáž!</span>
+            </button>
+          ` : ""}
+          <button class="loot-card-btn" style="border-color:var(--red);" onclick="applySabotageHit(${attackerIdx}, ${defenderIdx})">
+            <strong style="color:var(--red);">💥 Přijmout zásah</strong>
+            <span>Ušetří obranu, ale dostane +1 HEAT a couvne o -1 pole.</span>
+          </button>
+        </div>
+      `);
+    }
+
+    function defendSabotage(attackerIdx, defenderIdx, method) {
+      const defender = state.gangs[defenderIdx];
+      if (method === "smoke") {
+        const idx = defender.inventory.indexOf("smoke_bomb");
+        if (idx !== -1) defender.inventory.splice(idx, 1);
+        logEvent(`💣 ${defender.name} hodil Smoke Bomb a zablokoval sabotáž!`);
+        showToast(`💣 Sabotáž zablokována pomocí Smoke Bomb!`);
+      } else if (method === "muscle") {
+        defender.usedRoles.muscle = true;
+        logEvent(`💪 ${defender.name} použil roli THE MUSCLE a zablokoval sabotáž!`);
+        showToast(`💪 THE MUSCLE zablokoval sabotáž!`);
+      }
+      playSound("success");
+      closeModal();
+      endTurn();
+    }
+
+    function applySabotageHit(attackerIdx, defenderIdx) {
+      const attacker = state.gangs[attackerIdx];
+      const defender = state.gangs[defenderIdx];
+      closeModal();
+      moveGangBackward(defenderIdx, 1);
+      logEvent(`🐀 ${attacker.name} úspěšně sabotoval ${defender.name}! (-1 pole a +1 HEAT)`);
+      showToast(`💥 ${defender.name} couvl na pole ${defender.pos} a dostává +1 HEAT!`);
+      adjustHeat(defenderIdx, 1);
+      endTurn();
+    }
+
+    /* =========================================================================
+       10. CHAOS EVENT MODAL (CELLS 6, 10, 17)
+       ========================================================================= */
+    function openChaosModal(gIdx) {
+      const g = state.gangs[gIdx];
+      let listHtml = CHAOS_EVENTS.map(ev => `
+        <div id="chaosRow${ev.roll}" class="chaos-item">
+          <strong>${ev.roll}. ${ev.icon} ${ev.title}:</strong> ${ev.desc}
+        </div>
+      `).join("");
+
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">⚡ CHAOS EVENT — ${escapeHtml(g.name)} (ZÓNA ${g.pos})</div>
+        </div>
+        <div class="chaos-die-wrap">
+          <div id="chaosDieFace" class="die-face">?</div>
+          <div style="margin-bottom:14px;">
+            <button id="btnRollChaos" class="btn-launch" style="font-size:1.3rem; padding:12px 30px;" onclick="rollChaosDie(${gIdx})">
+              🎲 HODIT CHAOS KOSTKOU (1–6)
+            </button>
+          </div>
+          <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">
+            Nebo vyber číslo ručně (pokud házíte fyzickou kostkou):
+          </div>
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            ${[1,2,3,4,5,6].map(n => `<button class="btn-top accent" onclick="executeChaosRoll(${gIdx}, ${n})">${n}</button>`).join("")}
+          </div>
+        </div>
+        <div class="chaos-list">${listHtml}</div>
+      `);
+    }
+
+    function rollChaosDie(gIdx) {
+      const btn = document.getElementById("btnRollChaos");
+      if (btn) btn.disabled = true;
+      const face = document.getElementById("chaosDieFace");
+      if (face) face.classList.add("rolling");
+      playSound("dice");
+
+      let ticks = 0;
+      clearInterval(chaosRollInterval);
+      chaosRollInterval = setInterval(() => {
+        ticks++;
+        const temp = Math.floor(Math.random() * 6) + 1;
+        if (face) face.textContent = temp;
+        if (ticks >= 14) {
+          clearInterval(chaosRollInterval);
+          chaosRollInterval = null;
+          if (face) face.classList.remove("rolling");
+          const finalRoll = Math.floor(Math.random() * 6) + 1;
+          if (face) face.textContent = finalRoll;
+          executeChaosRoll(gIdx, finalRoll);
+        }
+      }, 75);
+    }
+
+    function executeChaosRoll(gIdx, roll) {
+      clearInterval(chaosRollInterval);
+      chaosRollInterval = null;
+
+      const face = document.getElementById("chaosDieFace");
+      if (face) {
+        face.classList.remove("rolling");
+        face.textContent = roll;
+      }
+
+      document.querySelectorAll(".chaos-item").forEach(el => el.classList.remove("active-roll"));
+      const row = document.getElementById(`chaosRow${roll}`);
+      if (row) row.classList.add("active-roll");
+
+      const g = state.gangs[gIdx];
+      const oppIdx = gIdx === 0 ? 1 : 0;
+      const opp = state.gangs[oppIdx];
+      const ev = CHAOS_EVENTS[roll - 1];
+
+      // Replace roll controls with Apply button so class can read the result clearly
+      const wrap = document.querySelector(".chaos-die-wrap");
+      if (wrap) {
+        wrap.innerHTML = `
+          <div class="die-face">${roll}</div>
+          <h3 style="font-family:var(--font-head); font-size:1.8rem; color:var(--gold); margin-bottom:6px;">
+            ${ev.icon} ${ev.title.toUpperCase()}
+          </h3>
+          <p style="font-size:1.15rem; margin-bottom:18px;">${ev.desc}</p>
+          <button class="btn-success" onclick="applyChaosEffect(${gIdx}, ${roll})">✅ APLIKOVAT EFEKT A POKRAČOVAT</button>
+        `;
+      }
+    }
+
+    function applyChaosEffect(gIdx, roll) {
+      const g = state.gangs[gIdx];
+      const oppIdx = gIdx === 0 ? 1 : 0;
+      const opp = state.gangs[oppIdx];
+      closeModal();
+
+      if (roll === 1) {
+        playSound("success");
+        logEvent(`⚡ CHAOS (Power Outage): ${g.name} skáče o +2 pole vpřed!`);
+        moveGangForward(gIdx, 2, false);
+      } else if (roll === 2) {
+        playSound("fail");
+        moveGangBackward(gIdx, 2);
+        logEvent(`🐕 CHAOS (Guard Dog): ${g.name} utíká o -2 pole zpět na pole ${g.pos}!`);
+      } else if (roll === 3) {
+        playSound("loot");
+        g.heat = 0;
+        logEvent(`💵 CHAOS (Bribe): ${g.name} podplatil stráž – HEAT vynulován na 0/3!`);
+      } else if (roll === 4) {
+        logEvent(`📹 CHAOS (Security Camera): ${g.name} byl zachycen kamerou (+1 HEAT)!`);
+        adjustHeat(gIdx, 1);
+      } else if (roll === 5) {
+        playSound("success");
+        if (g.pos < opp.pos) {
+          const tmp = g.pos;
+          g.pos = opp.pos;
+          opp.pos = tmp;
+          logEvent(`🕳️ CHAOS (Secret Shortcut): ${g.name} si prohodil pozici se soupeřem ${opp.name}!`);
+          showToast(`🕳️ PROHOZENÍ POZIC! ${g.name} je teď na poli ${g.pos}!`, 4000);
+        } else {
+          logEvent(`🕳️ CHAOS (Secret Shortcut): ${g.name} vede/remizuje → postup o +1 pole!`);
+          moveGangForward(gIdx, 1, false);
+        }
+      } else if (roll === 6) {
+        playSound("loot");
+        g.inventory.push("smoke_bomb");
+        logEvent(`💣 CHAOS (Lucky Find): ${g.name} našel zdarma 1× Smoke Bomb!`);
+        showToast(`💣 ${g.name} získal zdarma Smoke Bomb!`);
+      }
+
+      if (state.currentTurn === gIdx) {
+        endTurn();
+      } else {
+        saveState();
+        renderApp();
+      }
+    }
+
+    /* =========================================================================
+       11. SPEECH MODAL, GENERIC MODAL & VICTORY SCREEN
+       ========================================================================= */
+    function openSpeechModal() {
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">📜 ÚVODNÍ ŘEČ PRO STUDENTY</div>
+          <button class="btn-close" onclick="closeModal()">✖</button>
+        </div>
+        <div class="speech-content" style="border-top:none; padding-top:0;">
+          <blockquote>
+            „Vítejte v nejstřeženější věznici světa – v Alcatrazu. Dnes v noci vypadla elektřina v sektoru C a na pobřeží u pole 20 čeká jediný nastartovaný motorový člun. Vejde se do něj jen jeden gang!“
+          </blockquote>
+          <p style="margin-top:12px;"><strong>Jak vyhrát útěk:</strong></p>
+          <ul style="margin-left:20px; margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <li>Každý tah má gang svého <strong>Kapitána tahu</strong> (střídáte se), ale celý gang může společně radit.</li>
+            <li>Na běžném poli volíte: <strong>Safe Walk (+1)</strong>, <strong>Risky Tunnel (+2, riziko +1 HEAT)</strong>, <strong>Scavenge (pašovaný předmět)</strong> nebo <strong>Snitch / Sabotage (max 3× za hru)</strong>.</li>
+            <li><strong>HEAT 3/3 = LOCKDOWN!</strong> Stráže vás chytnou a padáte okamžitě o <strong>-3 pole zpět</strong>!</li>
+            <li>Na polích <strong>7, 15 a 20 (☠️ BOSS)</strong> se musíte zastavit. Na <strong>⚡ CHAOS</strong> polích rozhoduje kostka (1–6).</li>
+            <li>Nezapomeňte včas použít své <strong>tajné role (1× za hru)</strong> a pašované předměty z inventáře!</li>
+          </ul>
+        </div>
+      `);
+    }
+
+    function openModal(innerHtml) {
+      const box = document.getElementById("modalBox");
+      box.innerHTML = innerHtml;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      clearAllTimers();
+      document.getElementById("modalBackdrop").classList.add("hidden");
+    }
+
+    function renderVictoryScreen() {
+      const winner = state.gangs[state.winnerIndex ?? 0];
+      const v = document.getElementById("victoryView");
+      v.innerHTML = `
+        <div class="victory-screen">
+          <div class="boat-anim">🚤💨</div>
+          <h2>🏆 ESCAPED ALCATRAZ! 🏆</h2>
+          <p style="font-size:clamp(1.3rem, 2.5vw, 2rem); color:#fff; font-weight:800; margin-bottom:8px;">
+            VÍTĚZNÝ GANG: <span style="color:var(--cyan);">${escapeHtml(winner.name)}</span>
+          </p>
+          <p style="color:var(--text-muted); font-size:1.05rem;">
+            Hráči: ${winner.players.map(escapeHtml).join(" • ")}
+          </p>
+
+          <div class="stats-grid">
+            ${state.gangs.map((g, idx) => `
+              <div class="stat-card" style="border-color:${idx === 0 ? "var(--orange)" : "var(--cyan)"};">
+                <h3 style="color:${idx === 0 ? "var(--orange)" : "var(--cyan)"};">${escapeHtml(g.name)}</h3>
+                <div class="stat-row"><span>Konečná zóna:</span><strong>${g.pos}. ${ZONES[g.pos - 1].name}</strong></div>
+                <div class="stat-row"><span>Splněné úkoly:</span><strong>${g.stats.solved}</strong></div>
+                <div class="stat-row"><span>Neúspěšné úkoly:</span><strong>${g.stats.failed}</strong></div>
+                <div class="stat-row"><span>Spuštěné Lockdowny:</span><strong>${g.stats.lockdowns}</strong></div>
+                <div class="stat-row"><span>Použité sabotáže:</span><strong>${g.stats.sabotages} / 3</strong></div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-top:16px;">
+            <button class="btn-launch" onclick="goToLobby()">🔄 HRÁT ZNOVU (LOBBY)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Confetti Animation for Victory */
+    function startConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      canvas.classList.remove("hidden");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#FF6B00", "#00D4FF", "#FFD166", "#2ECC71", "#E63946", "#FFFFFF"];
+      const pieces = Array.from({ length: 140 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: 8 + Math.random() * 8,
+        h: 6 + Math.random() * 6,
+        vy: 2.5 + Math.random() * 4.5,
+        vx: -2 + Math.random() * 4,
+        rot: Math.random() * 360,
+        vrot: -6 + Math.random() * 12,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      document.getElementById("confettiCanvas").classList.add("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /* =========================================================================
+       12. INITIALIZE APP
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
